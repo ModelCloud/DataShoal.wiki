@@ -53,3 +53,5 @@ With the same environment and downloaded chat shard, run `HF_HUB_OFFLINE=1 pytho
 Run `python benchmarks/tensors.py --mib 64 --runs 25` with NumPy and reference SafeTensors 0.8.0 installed for comparison. Each backend reads the same local I32 file into independently owned bytes. The streaming case consumes 1 MiB chunks. The Rust-backed reader uses its NumPy binding and converts each result to bytes. Framework views have different ownership and are outside this measurement. Writes start from the same contiguous array and finish when the file is closed. DataShoal uses an atomic replacement. Neither writer benchmark requests a durable disk flush. The harness alternates implementations in randomized order, reports medians after warm-up and checks payload hashes in both directions. [Comparison harness](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/tensors.py)
 
 [Parquet operations](Parquet-and-Arrow-IPC) · [Developer verification](Developer-Guide)
+
+[Python API reference](API-Reference) · [Native extension ABI](Native-Extension-ABI)

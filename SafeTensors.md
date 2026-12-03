@@ -2,6 +2,8 @@
 
 # SafeTensors checkpoints
 
+Full signatures and usage: [SafeTensors archives](API-Reference#safetensors-archives) · [Indexed PyTorch checkpoints](API-Reference#indexed-pytorch-checkpoints).
+
 DataShoal can inspect, read and write a local SafeTensors file using Python and its bundled codecs. The format stores named, dense, row-major tensors as little-endian bytes with a JSON index. It carries no executable checkpoint code. PyTorch is optional. [Upstream file format](https://github.com/safetensors/safetensors#format)
 
 ## Write and read raw weights

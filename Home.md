@@ -8,6 +8,8 @@ DataShoal 0.1.0 reads calibration rows and resolves model and dataset artifacts.
 
 | I want to… | Start here |
 | --- | --- |
+| Look up every Python call, return type and usage by feature | [Python API reference](API-Reference) |
+| Inspect the compiled codec interface and CPython ABI | [Native extension ABI](Native-Extension-ABI) |
 | Install DataShoal and read my first rows offline | [Installation and quickstart](Installation-and-Quickstart) |
 | Choose between a path, a row stream and an in-memory result | [Loading reference](Loading-Reference) |
 | Prepare text, chat or token IDs for GPT-QModel | [Datasets and calibration](Datasets-and-Calibration) |

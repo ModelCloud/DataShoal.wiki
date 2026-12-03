@@ -2,6 +2,8 @@
 
 # ModelScope
 
+Full signatures and usage: [ModelScope compatibility](API-Reference#modelscope-compatibility).
+
 Select `provider="modelscope"` to resolve an individual model file, dataset shard or whole snapshot through ModelScope’s native API. ModelScope requests use an `owner/repository` ID. Revisions default to `master`; the HF provider defaults to `main`.
 
 ```python

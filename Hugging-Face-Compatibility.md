@@ -2,6 +2,8 @@
 
 # Hugging Face compatibility
 
+Full signatures and usage: [HF dataset compatibility](API-Reference#hf-dataset-compatibility) · [HF Hub compatibility](API-Reference#hf-hub-compatibility).
+
 Use `from datashoal import hf_compat` to call the HF-style operations needed for calibration. Direct imports of DataShoal leave other packages alone.
 
 ## Select files, splits and return types

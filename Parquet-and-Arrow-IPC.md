@@ -2,6 +2,8 @@
 
 # Parquet and Arrow IPC
 
+Full signatures and usage: [Parquet and Arrow](API-Reference#parquet-and-arrow).
+
 Use `read_parquet(path, *, columns=None)` for top-level projection. Iteration and `take` stream rows. `collect()` materializes the result in order and can read larger, multi-group shards in parallel. Projection lets a text-only calibration job skip nested message columns.
 
 ```python

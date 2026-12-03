@@ -5,6 +5,8 @@
 **Get started**
 
 - [Installation and quickstart](Installation-and-Quickstart)
+- [Python API reference](API-Reference)
+- [Native extension ABI](Native-Extension-ABI)
 - [Loading reference](Loading-Reference)
 
 **Prepare calibration data**

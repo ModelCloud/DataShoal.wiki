@@ -2,6 +2,8 @@
 
 # Datasets and calibration
 
+Full signatures and usage: [Dataset streams](API-Reference#dataset-streams).
+
 `read(*paths, readers=None)` streams the supplied shards in order. Each pass reopens them. Keep the path order stable when reproducing a calibration sample.
 
 | Shard | Row representation |

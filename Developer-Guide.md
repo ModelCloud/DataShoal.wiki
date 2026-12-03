@@ -34,3 +34,5 @@ For native codecs, verify offset arithmetic, allocation bounds, ownership and re
 From a checkout on Linux or macOS, run `PYTHONPATH=src python tests/fuzz_codecs.py --cases 250`. Add `--seed 42` to replay a batch, or use the reported case seed and `--cases 1` to isolate a failure. The parent runs a separate worker, monitors its resident memory and wall time, and treats signals, timeouts and budget breaches as failures. The worker also limits CPU time and output file size. Set `--memory-mib` and `--timeout` to adjust the run budget.
 
 The harness compares generated and mutated inputs across the JIT and portable codecs, checks SafeTensors concurrent reads and streaming, and exercises Parquet and Arrow boundaries. Push and pull-request CI run short batches. A daily job uses a fresh seed for longer runs. Linux CI exercises an ASan/UBSan JIT build and a free-threaded CPython interpreter. [Fuzz harness](https://github.com/ModelCloud/DataShoal/blob/main/tests/fuzz_codecs.py) · [CI workflow](https://github.com/ModelCloud/DataShoal/blob/main/.github/workflows/fuzz.yml)
+
+[Python API reference](API-Reference) · [Native extension ABI](Native-Extension-ABI)

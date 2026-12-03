@@ -2,6 +2,8 @@
 
 # Loading reference
 
+Full signatures and usage: [Loading and cache policy](API-Reference#loading-and-cache-policy).
+
 `load(source, *, type, file=None, split=None, config="default", revision=None, download=False, token=None, provider="hf", limits=None)`
 
 | Input | Result |

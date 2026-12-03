@@ -2,6 +2,8 @@
 
 # Hugging Face Hub and caches
 
+Full signatures and usage: [Hub files and Xet uploads](API-Reference#hub-files-and-xet-uploads).
+
 Use `load(..., type="model")` for a snapshot path, `file=` for an individual artifact, or `type="dataset", split="train"` for named rows. `download=True` permits filling cache misses. A cached branch ref can continue to point at an older commit; pin the commit for reproducibility or request `DownloadConfig(force=True)` for a refresh.
 
 ## What counts as a cache hit?
