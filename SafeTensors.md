@@ -120,9 +120,9 @@ The index reads shard headers and detects duplicate names. Compatible CPU tensor
 
 ## Wire shape, PyTorch shape, and byte size
 
-**Use `ref.wire_shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.read()`?”** Its unit is PyTorch elements. Use `ref.nbytes` for the payload length in bytes. All three are available before reading the payload.
+**Use `ref.wire_shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.read()`?”** Its unit is PyTorch elements. Use `ref.wire_bytes` for the payload length in bytes. All three are available before reading the payload.
 
-| Header dtype (`wire_dtype`) | Header shape (`wire_shape`) | Shape returned by PyTorch (`shape`) | Payload bytes per row | Total (`nbytes`) |
+| Header dtype (`wire_dtype`) | Header shape (`wire_shape`) | Shape returned by PyTorch (`shape`) | Payload bytes per row | Total (`wire_bytes`) |
 | --- | --- | --- | ---: | ---: |
 | F16 | (4, 8) | (4, 8) | 16 | 64 |
 | F4 | (4, 8) | (4, 4) | 4 | 16 |
@@ -146,7 +146,7 @@ with TemporaryDirectory() as directory:
     ref = st.index(path)["weights"]
     assert ref.wire_shape == (4, 8)
     assert ref.shape == ref.read().shape == (4, 4)
-    assert ref.nbytes == 16
+    assert ref.wire_bytes == 16
     assert ref.read(rows=(0, 1)).shape == (1, 4)
 ```
 

@@ -160,8 +160,9 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.supports_dtype(dtype)` | `tr.supports_dtype(torch.float32)` tests writer support for a torch.dtype. |
 | `tr.mapped_bytes(path)` | `tr.mapped_bytes(path)` reports bytes mapped into this Linux process or -1 if unavailable. |
 | `tr.CheckpointIndex(files, *, limits=DEFAULT)` | `tr.CheckpointIndex([path])` is the constructor exposed through st.index. files lists shard paths and refs maps names to TensorRef objects. |
+| `tr.TensorRef.wire_bytes` | Byte length of this tensor’s checkpoint payload, equal to `ref.end - ref.begin`. |
 | `tr.TensorRef.wire_dtype` | SafeTensors dtype code from the header, e.g. `"F4"`. |
-| `tr.TensorRef.wire_shape` | Value counts along each axis in the file header. Use ref.nbytes for the byte count. [Worked F16 and F4 examples](SafeTensors#wire-shape-pytorch-shape-and-byte-size) |
+| `tr.TensorRef.wire_shape` | Value counts along each axis in the file header. Use ref.wire_bytes for the byte count. [Worked F16 and F4 examples](SafeTensors#wire-shape-pytorch-shape-and-byte-size) |
 | `tr.TensorRef.read(*, rows=None, device='cpu', limits=DEFAULT)` | `idx["x"].read(rows=(0, 1))` reads a leading-dimension range on the requested device. Use indexed references so shard identity is verified. |
 | `tr.TensorRef.dtype` | `idx["x"].dtype` returns the corresponding runtime dtype or raises for unsupported types. |
 | `tr.TensorRef.shape` | `idx["x"].shape` equals the dimensions of a full `idx["x"].read()` in PyTorch elements. [Packed shapes and slicing](SafeTensors#reading-a-slice) |
@@ -174,7 +175,7 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.SafetensorsHandle.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
 | `tr.SafetensorsHandle.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, and s[0:2] reads leading rows. General indexing materializes the tensor before indexing. |
 
-TensorRef fields are name, path, wire_dtype, wire_shape, begin, end, identity and limits. Its nbytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
+TensorRef fields are name, path, wire_dtype, wire_shape, begin, end, identity and limits. Its wire_bytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
 
 ## Module-level helpers and record types
 
