@@ -18,7 +18,7 @@ st.save("model.safetensors", {"scale": weights}, metadata={"source": "example"})
 with st.load("model.safetensors") as archive:
     print(archive.wire.metadata["source"])
     print(archive.wire.tensors["scale"].shape)
-    print(unpack("<2f", archive.read("scale")))
+    print(unpack("<2f", archive.load("scale")))
 ```
 
 `st.wire.TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
@@ -43,7 +43,7 @@ with st.load("model.safetensors") as archive:
     archive.readinto("scale", target)
 ```
 
-`read(name)` returns owned bytes. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `st.TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
+`load(name)` returns owned bytes. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `st.TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
 
 Large owned reads on POSIX use a just-in-time compiled CPython routine that fills the final buffer in bounded positional reads and releases the GIL during I/O. Short reads to bytes use CPython's positional read directly. A portable fallback fills a buffer through the file object. No operation maps the whole checkpoint. Independent reads can share one archive. Closing prevents new operations, while in-flight reads retain their original file descriptor.
 
@@ -86,7 +86,7 @@ Stream a multi-gigabyte weight with `archive.chunks(name)` or fill an existing a
 from datashoal import SafeTensors as st
 
 with st.load("model.safetensors", limits=st.TensorLimits(max_materialized_bytes=2 << 30)) as archive:
-    weights = archive.read("scale")
+    weights = archive.load("scale")
 ```
 
 ## Select rows and repartition shards
@@ -109,18 +109,18 @@ from datashoal import SafeTensors as st
 
 weights = st.index(["model-00001.safetensors", "model-00002.safetensors"])
 ref = weights["embedding"]
-rows = ref.read(rows=(16, 32))
+rows = ref.load(rows=(16, 32))
 assert rows.dtype == ref.dtype
 print(ref.shape, ref.wire.shape, ref.wire.dtype)
-for ref, value in st.read_tensors([weights["layer.weight"]], device="cpu", zero_copy=True):
+for ref, value in weights.load(["layer.weight"], device="cpu", zero_copy=True):
     print(ref.name, value.shape)
 ```
 
-The index reads shard headers and detects duplicate names. Compatible CPU tensors can share a private mapping of adjacent selected weights. Changes to those tensors stay private, and the mapping lives as long as its last view. Keep source files immutable while tensors reference them. Oversized weights are copied in segments. `window_bytes` bounds each mapping (256 MiB by default), and `TensorLimits.max_materialized_bytes` bounds individual copies. Pass device or dtype callbacks to choose placement and casting per tensor.
+The index reads shard headers and detects duplicate names. `weights.load(names)` yields `(ref, tensor)` pairs for the named tensors, or for every tensor when `names` is omitted. `ref.load()` uses the limits the index was built with unless you pass `limits=`. Compatible CPU tensors can share a private mapping of adjacent selected weights. Changes to those tensors stay private, and the mapping lives as long as its last view. Keep source files immutable while tensors reference them. Oversized weights are copied in segments. `window_bytes` bounds each mapping (256 MiB by default), and `TensorLimits.max_materialized_bytes` bounds individual copies. Pass device or dtype callbacks to choose placement and casting per tensor.
 
 ## Wire shape, PyTorch shape, and byte size
 
-**Use `ref.wire.shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.read()`?”** Its unit is PyTorch elements. Use `ref.wire.nbytes` for the payload length in bytes. All three are available before reading the payload.
+**Use `ref.wire.shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.load()`?”** Its unit is PyTorch elements. Use `ref.wire.nbytes` for the payload length in bytes. All three are available before reading the payload.
 
 | Header dtype (`wire.dtype`) | Header shape (`wire.shape`) | Shape returned by PyTorch (`shape`) | Payload bytes per row | Total (`wire.nbytes`) |
 | --- | --- | --- | ---: | ---: |
@@ -145,7 +145,7 @@ assert ref.wire.nbytes == stop - start
 
 ### Reading a slice
 
-`ref.read(rows=(start, stop))` uses the first axis of `ref.shape`, with an exclusive stop. In the matrix above, `rows=(0, 1)` reads one complete row of eight F4 values. For a **one-dimensional** F4 tensor with `wire.shape == (8,)`, PyTorch shape is `(4,)`. The same slice then reads one packed element containing two F4 values.
+`ref.load(rows=(start, stop))` uses the first axis of `ref.shape`, with an exclusive stop. In the matrix above, `rows=(0, 1)` reads one complete row of eight F4 values. For a **one-dimensional** F4 tensor with `wire.shape == (8,)`, PyTorch shape is `(4,)`. The same slice then reads one packed element containing two F4 values.
 
 This example requires PyTorch with the packed F4 dtype.
 
@@ -159,9 +159,9 @@ with TemporaryDirectory() as directory:
     st.save(path, {"weights": st.wire.TensorData("F4", (4, 8), bytes(16))})
     ref = st.index(path)["weights"]
     assert ref.wire.shape == (4, 8)
-    assert ref.shape == ref.read().shape == (4, 4)
+    assert ref.shape == ref.load().shape == (4, 4)
     assert ref.wire.nbytes == 16
-    assert ref.read(rows=(0, 1)).shape == (1, 4)
+    assert ref.load(rows=(0, 1)).shape == (1, 4)
 ```
 
 ## Citation

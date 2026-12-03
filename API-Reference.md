@@ -4,7 +4,7 @@
 
 DataShoal 0.1.0. Examples use local files unless they name a provider. In signatures, `*` introduces keyword-only parameters and `limits=DEFAULT` means the immutable default `SafeTensors.TensorLimits()`.
 
-`import datashoal as ds` exposes the native entry points. Use `from datashoal import hf_compat as hf` for the compatibility API, and `from datashoal import SafeTensors as st` for checkpoints. [Native extension ABI](Native-Extension-ABI)
+`import datashoal as ds` exposes the native entry points: `load`, `upload`, `Dataset`, `DownloadConfig` and the `Parquet`, `ArrowIPC` and `SafeTensors` namespaces. Use `from datashoal import hf_compat as hf` for the compatibility API, and `from datashoal import SafeTensors as st` for checkpoints. [Native extension ABI](Native-Extension-ABI)
 
 - [Loading and cache policy](#loading-and-cache-policy)
 - [Hub files and Xet uploads](#hub-files-and-xet-uploads)
@@ -25,20 +25,19 @@ Use a path for local data or a repository ID and revision for cached artifacts. 
 | Signature | Usage and result |
 | --- | --- |
 | `ds.DownloadConfig(*, force=False)` | Pass `ds.DownloadConfig(force=True)` to refresh a remote artifact. An empty config permits a cache fill. |
-| `ds.load(source, *, type, file=None, split=None, config='default', revision=None, download=False, token=None, provider='hf', limits=None)` | `ds.load(path, type="dataset")` returns a row stream for a file. Model files and complete snapshots return paths. A named HF dataset split returns a stream. Use `type="safetensors"` for an archive context manager. Default access is offline. |
+| `ds.load(source, *, type, file=None, split=None, config='default', revision=None, download=False, token=None, provider='hf', limits=None)` | `ds.load(path, type="dataset")` returns a row stream for a file. `ds.load(["a.jsonl", "b.jsonl"], type="dataset")` streams an ordered list or tuple of local shards. Model files and complete snapshots return paths. A named HF dataset split returns a stream. Use `type="safetensors"` for an archive context manager. Default access is offline. |
 
 ## Hub files and Xet uploads
 
-The explicit download helper may access the network. Uploads require an existing repository and a write token. [Feature guide](Xet-and-Uploads)
+Uploads require an existing repository and a write token. [Feature guide](Xet-and-Uploads)
 
 | Signature | Usage and result |
 | --- | --- |
-| `ds.download(repo, filename, *, revision='main', local_only=False, token=None, type='dataset')` | `ds.download("org/model", "config.json", type="model", local_only=True)` returns a cached Path or raises FileNotFoundError. |
-| `ds.upload(source, repo, *, type, file=None, revision='main', message='Upload with DataShoal', token=None)` | `ds.upload("weights", "org/model", type="model", file="v1")` uploads a local file or directory in one commit and returns its ID. |
+| `ds.upload(source, repo, *, type, file=None, revision=None, message='Upload with DataShoal', token=None)` | `ds.upload("weights", "org/model", type="model", file="v1")` uploads a local file or directory in one commit and returns its ID. revision=None targets main. |
 
 | Signature | Usage and result |
 | --- | --- |
-| `datashoal.xet.reconstruct(repo, kind, commit, filename, size, file_id, token)` | Low-level iterator over reconstructed bytes for one HF file. Supply repo type, pinned commit, repository filename, verified size and 64-hex Xet file ID from Hub metadata. Applications normally use load or download to validate and publish the file. |
+| `datashoal.xet.reconstruct(repo, kind, commit, filename, size, file_id, token)` | Low-level iterator over reconstructed bytes for one HF file. Supply repo type, pinned commit, repository filename, verified size and 64-hex Xet file ID from Hub metadata. Applications normally use load to validate and publish the file. |
 
 ## Dataset streams
 
@@ -47,7 +46,7 @@ A row is a dictionary. Each pass gets a fresh cursor. A shared cursor divides it
 | Signature | Usage and result |
 | --- | --- |
 | `ds.Dataset(rows)` | `ds.Dataset(lambda: iter([{"x": 1}]))` constructs a repeatable stream from a factory. |
-| `ds.read(*paths, readers=None)` | `ds.read("a.jsonl", "b.jsonl")` streams shards in argument order. Override a suffix with `readers={".ext": factory}`; the factory receives a shard path. |
+| `ds.load(paths, *, type='dataset')` | `ds.load(["a.jsonl", "b.jsonl"], type="dataset")` streams local shards in list order. For a custom suffix use `hf.load_dataset(..., readers={".ext": factory})`; the factory receives a shard path. |
 | `ds.Dataset.collect()` | `stream.collect()` materializes every row in order. |
 | `ds.Dataset.map(transform)` | `stream.map(lambda r: {"n": len(r["text"])})` lazily replaces each row with the callback result. |
 | `ds.Dataset.filter(predicate)` | `stream.filter(lambda r: r["n"] > 0)` keeps matching rows lazily. |
@@ -61,14 +60,11 @@ Use projected reads to avoid decoding unused columns. [Feature guide](Parquet-an
 
 | Signature | Usage and result |
 | --- | --- |
-| `ds.read_parquet(path, *, columns=None)` | `ds.read_parquet(path, columns=["id"]).take(1)` reads projected rows as a Dataset. |
-| `ds.read_parquet_buffers(path, column)` | `[v.tolist() for v in ds.read_parquet_buffers(path, "id")]` consumes read-only typed page buffers for a supported flat numeric column without nulls. |
-| `ds.write_parquet(path, rows, *, schema, row_group_size=1024, compression='none')` | `ds.write_parquet(path, [{"id": 4}], schema={"id": "int32"})` writes a local shard. The guide lists supported schema forms and encodings. |
-| `ds.read_arrow_ipc(path, *, columns=None)` | `ds.read_arrow_ipc(path, columns=["input_ids"]).collect()` reads a supported Arrow IPC stream into rows. |
-
-| Signature | Usage and result |
-| --- | --- |
-| `datashoal.arrow.sample_arrow_ipc(paths, count, *, rng, columns=None)` | `sample_arrow_ipc(paths, 8, rng=random.Random(42), columns=["id"])` returns selected rows in RNG order, reading the selected record batches. |
+| `ds.Parquet.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider='hf')` | `ds.Parquet.load(path, columns=["id"]).take(1)` reads projected rows as a Dataset. Like load, it accepts a local path or a repository ID with file=. |
+| `ds.Parquet.load_buffers(source, column, *, file=None, revision=None, download=False, token=None, provider='hf')` | `[v.tolist() for v in ds.Parquet.load_buffers(path, "id")]` consumes read-only typed page buffers for a supported flat numeric column without nulls. |
+| `ds.Parquet.save(path, rows, *, schema, row_group_size=1024, compression='none')` | `ds.Parquet.save(path, [{"id": 4}], schema={"id": "int32"})` writes a local shard. The guide lists supported schema forms and encodings. |
+| `ds.ArrowIPC.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider='hf')` | `ds.ArrowIPC.load(path, columns=["input_ids"]).collect()` reads a supported Arrow IPC stream into rows. |
+| `ds.ArrowIPC.sample(paths, count, *, rng, columns=None)` | `ds.ArrowIPC.sample(paths, 8, rng=random.Random(42), columns=["id"])` returns selected rows from ordered local shards in RNG order, reading the selected record batches. |
 
 ## HF dataset compatibility
 
@@ -95,7 +91,7 @@ Materialized datasets own their rows. Integer indexing returns a row, string ind
 
 ## HF Hub compatibility
 
-Cache resolution defaults to local files. Shim installation changes process-wide import resolution and must precede imports of the upstream package. [Feature guide](Hugging-Face-Compatibility)
+Cache resolution defaults to local files. Shim installation changes process-wide import resolution and must precede imports of the upstream package. The PyTorch handle `hf.safe_open` is listed under [Indexed PyTorch checkpoints](#indexed-pytorch-checkpoints). [Feature guide](Hugging-Face-Compatibility)
 
 | Signature | Usage and result |
 | --- | --- |
@@ -106,7 +102,7 @@ Cache resolution defaults to local files. Shim installation changes process-wide
 
 ## ModelScope compatibility
 
-Import `from datashoal import modelscope as ms`. All four calls return string paths. A cache miss raises FileNotFoundError with local_files_only=True. Set it to False to permit transfers. [Feature guide](ModelScope)
+Import `from datashoal import modelscope_compat as ms`. All four calls return string paths. A cache miss raises FileNotFoundError with local_files_only=True. Set it to False to permit transfers. [Feature guide](ModelScope)
 
 | Signature | Usage and result |
 | --- | --- |
@@ -132,7 +128,7 @@ Use st for raw bytes, memory archives, and local shard layouts. PyTorch is optio
 
 | Signature | Usage and result |
 | --- | --- |
-| `archive.read(name)` | `archive.read("x")` returns owned bytes subject to max_materialized_bytes. |
+| `archive.load(name)` | `archive.load("x")` returns owned bytes subject to max_materialized_bytes. |
 | `archive.readinto(name, buffer)` | `archive.readinto("x", bytearray(archive.wire.tensors["x"].nbytes))` fills a writable contiguous buffer exactly and returns the byte count. |
 | `archive.chunks(name, size=None)` | `list(archive.chunks("x", size=1024))` yields independent bytes for one tensor. |
 | `archive.close()` | `archive.close()` releases the archive; context exit handles this automatically. |
@@ -148,12 +144,12 @@ TensorLayout exposes path, wire.data_start, wire.tensors, wire.metadata and iden
 
 ## Indexed PyTorch checkpoints
 
-Install PyTorch to enable both st operations below and `from datashoal import torch_ranges as tr`. DEFAULT_WINDOW_BYTES is 256 MiB. [Feature guide](SafeTensors)
+Install PyTorch to enable st.index, `from datashoal import torch_ranges as tr` and `hf.safe_open`. DEFAULT_WINDOW_BYTES is 256 MiB. [Feature guide](SafeTensors)
 
 | Signature | Usage and result |
 | --- | --- |
 | `st.index(files, *, limits=DEFAULT)` | `idx = st.index([path])` builds a CheckpointIndex from shard headers. Use idx[name], name in idx, len(idx), iter(idx), or idx.keys(). Duplicate names are rejected. |
-| `st.read_tensors(refs, *, device='cpu', dtype=None, granularity='module', zero_copy=True, window_bytes=268435456, limits=DEFAULT)` | `for ref, value in st.read_tensors(idx.refs.values(), device="cpu"): ...` yields targeted tensors. Device and dtype accept per-reference callbacks. Choose tensor, module or a grouping callback for granularity. |
+| `idx.load(names=None, *, device='cpu', dtype=None, granularity='module', zero_copy=True, window_bytes=268435456, limits=None)` | `for ref, value in idx.load(["a", "b"], device="cpu"): ...` yields (ref, tensor) pairs through targeted mappings. Names default to every tensor in the index, and `limits=None` uses the budgets the index was built with. Device and dtype accept per-reference callbacks. Choose tensor, module or a grouping callback for granularity. Use zero_copy=False to request owning tensor copies. |
 
 | Signature | Usage and result |
 | --- | --- |
@@ -165,17 +161,14 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.TensorRef.wire.nbytes` | Byte length of this tensor’s checkpoint payload, equal to `ref.wire.end - ref.wire.begin`. |
 | `tr.TensorRef.wire.dtype` | SafeTensors dtype code from the header, e.g. `"F4"`. |
 | `tr.TensorRef.wire.shape` | Value counts along each axis in the file header. Use ref.wire.nbytes for the byte count. [Worked F16 and F4 examples](SafeTensors#wire-shape-pytorch-shape-and-byte-size) |
-| `tr.TensorRef.read(*, rows=None, device='cpu', limits=DEFAULT)` | `idx["x"].read(rows=(0, 1))` reads a leading-dimension range on the requested device. Use indexed references so shard identity is verified. |
+| `tr.TensorRef.load(*, rows=None, device='cpu', limits=None)` | `idx["x"].load(rows=(0, 1))` reads a leading-dimension range on the requested device. limits=None uses the limits the index was built with. Use indexed references so shard identity is verified. |
 | `tr.TensorRef.dtype` | `idx["x"].dtype` returns the corresponding runtime dtype or raises for unsupported types. |
-| `tr.TensorRef.shape` | `idx["x"].shape` equals the dimensions of a full `idx["x"].read()` in PyTorch elements. [Packed shapes and slicing](SafeTensors#reading-a-slice) |
-| `tr.read_one(ref, device='cpu', *, rows=None, limits=DEFAULT)` | `tr.read_one(idx["x"], rows=(0, 1))` reads a single reference. |
-| `tr.read_tensors(refs, *, device='cpu', dtype=None, granularity='module', zero_copy=True, window_bytes=268435456, limits=DEFAULT)` | Same callable as st.read_tensors. Use zero_copy=False to request owning tensor copies. |
-| `tr.safe_open(path, framework='pt', device='cpu')` | `with tr.safe_open(path) as h: ...` opens a targeted PyTorch compatibility handle. |
-| `tr.SafetensorsHandle(path, framework='pt', device='cpu')` | `tr.SafetensorsHandle(path)` constructs the context manager returned by safe_open. |
-| `tr.SafetensorsHandle.keys()` | `h.keys()` lists tensor names. |
-| `tr.SafetensorsHandle.metadata()` | `h.metadata()` returns a detached metadata dictionary or None. |
-| `tr.SafetensorsHandle.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
-| `tr.SafetensorsHandle.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, and s[0:2] reads leading rows. General indexing materializes the tensor before indexing. |
+| `tr.TensorRef.shape` | `idx["x"].shape` equals the dimensions of a full `idx["x"].load()` in PyTorch elements. [Packed shapes and slicing](SafeTensors#reading-a-slice) |
+| `hf.safe_open(filename, framework='pt', device='cpu')` | `with hf.safe_open(path) as h: ...` opens a targeted `safetensors.safe_open`-style handle. Importing hf_compat does not import PyTorch; this call does. |
+| `h.keys()` | `h.keys()` lists tensor names. |
+| `h.metadata()` | `h.metadata()` returns a detached metadata dictionary or None. |
+| `h.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
+| `h.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, and s[0:2] reads leading rows. General indexing materializes the tensor before indexing. |
 
 TensorRef fields are name, path, wire, identity and limits. Its wire.nbytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
 
@@ -192,8 +185,8 @@ These names are available from their defining modules. Use the factory shown to 
 | `datashoal.tensor_layout.StoredTensor(path, name, wire, identity)` | Obtain from `layout.select(name)` and pass as a value to st.save or st.dumps. |
 | `datashoal.tensor_layout.file_identity(stat)` | `file_identity(os.stat(path))` produces the device, inode, size, mtime_ns and ctime_ns tuple checked when reopening a shard. |
 | `tr.TensorRef(name, path, wire, identity, limits=DEFAULT)` | Obtain from `st.index(path)[name]`. The limits accompany the reference when materializing a copy. |
-| `tr.map_file_window(fd, length, *, offset, access)` | Maps an aligned local-file byte range with the requested mmap access mode. Use read_tensors to manage tensor ownership and enforce limits. |
-| `datashoal.parquet.Node(name, repetition, physical, annotation, children=(), width=0)` | Internal decoded Parquet schema record. Applications provide the schema mapping to write_parquet. |
+| `tr.map_file_window(fd, length, *, offset, access)` | Maps an aligned local-file byte range with the requested mmap access mode. Use CheckpointIndex.load to manage tensor ownership and enforce limits. |
+| `datashoal.parquet.Node(name, repetition, physical, annotation, children=(), width=0)` | Internal decoded Parquet schema record. Applications provide the schema mapping to Parquet.save. |
 | `datashoal.dataset.Row` | Type alias for a dictionary from field names to Python values. |
 
 ## Offline example from rows to weights
@@ -210,16 +203,16 @@ from datashoal import SafeTensors as st, hf_compat as hf
 with TemporaryDirectory() as directory:
     base = Path(directory)
     shard = base / "train.parquet"
-    ds.write_parquet(shard, [{"id": 1}, {"id": 2}], schema={"id": "int32"})
+    ds.Parquet.save(shard, [{"id": 1}, {"id": 2}], schema={"id": "int32"})
     rows = ds.load(shard, type="dataset")
     assert rows.filter(lambda r: r["id"] > 1).take(1) == [{"id": 2}]
     assert list(rows.batches(2)) == [[{"id": 1}, {"id": 2}]]
     assert hf.load_dataset("parquet", data_files=str(shard), split="train")["id"] == [1, 2]
-    assert [v for page in ds.read_parquet_buffers(shard, "id") for v in page] == [1, 2]
+    assert [v for page in ds.Parquet.load_buffers(shard, "id") for v in page] == [1, 2]
 
     path = base / "weights.safetensors"
     st.save(path, {"x": st.wire.TensorData("U8", (2,), b"ab")})
     selected = st.wire.layout(path).select("x", rows=(1, 2))
     with st.loads(st.dumps({"last": selected})) as archive:
-        assert archive.read("last") == b"b"
+        assert archive.load("last") == b"b"
 ```

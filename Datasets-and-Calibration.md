@@ -4,7 +4,7 @@
 
 Full signatures and usage: [Dataset streams](API-Reference#dataset-streams).
 
-`read(*paths, readers=None)` streams the supplied shards in order. Each pass reopens them. Keep the path order stable when reproducing a calibration sample.
+`load(paths, type="dataset")` streams a list or tuple of local shards in order. Each pass reopens them. Keep the path order stable when reproducing a calibration sample.
 
 | Shard | Row representation |
 | --- | --- |
@@ -13,16 +13,16 @@ Full signatures and usage: [Dataset streams](API-Reference#dataset-streams).
 | CSV | A dictionary of strings using distinct, nonempty headers. Field counts must match. |
 | Parquet or Arrow IPC | Typed row values; see [binary formats](Parquet-and-Arrow-IPC). |
 
-Text formats accept outer gzip compression. Outer Zstandard compression requires Python 3.14+ with `compression.zstd`. Binary shards use their internal compression. Register a custom reader per call with `readers={".extension": function}`; the function receives a local path and yields row dictionaries.
+Text formats accept outer gzip compression. Outer Zstandard compression requires Python 3.14+ with `compression.zstd`. Binary shards use their internal compression. Register a custom reader per call with `hf_compat.load_dataset(..., readers={".extension": function})`; the function receives a local path and yields row dictionaries.
 
 ## Select rows for GPT-QModel
 
 ```python
 from pathlib import Path
-from datashoal import read
+from datashoal import load
 
 shards = sorted(Path("calibration/train").glob("*.jsonl.gz"))
-train = read(*shards)
+train = load(shards, type="dataset")
 calibration = train.sample(128, seed=42)
 ```
 

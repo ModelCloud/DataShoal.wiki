@@ -9,7 +9,7 @@
 | A split yields its first rows then fails offline | A cached Viewer prefix can end before the dataset does. Fetch the required pages with network permission or select complete source shards. |
 | Refresh or upload raises `PermissionError` | Check `HF_HUB_OFFLINE`. A force refresh and an upload both need network access. |
 | The Viewer reports partial data or truncated cells | Use a source shard by filename to read original cell contents. |
-| A local directory with `split=` fails | Pass its shards to native `read()`, or use `hf_compat.load_dataset(directory, split="train")`. |
+| A local directory with `split=` fails | Pass a list of its shards to `load(shards, type="dataset")`, or use `hf_compat.load_dataset(directory, split="train")`. |
 | Parquet raises a schema, compression or encoding error | Check the selected columns and the supported encodings. Zstandard needs Python 3.14+ with `compression.zstd`. Export supported types/encodings when necessary. |
 | A saved Arrow shard fails to open | Check whether it is an uncompressed IPC stream with supported field types. A `.arrow` extension alone does not identify the container or schema. |
 | Numeric buffer reads fail on nullable data | Use row reads to preserve nulls, or provide a flat numeric column containing a value in every row. |

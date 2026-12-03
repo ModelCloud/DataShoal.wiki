@@ -8,7 +8,7 @@ For a large model weight or dataset shard on the Hugging Face Hub, use the same 
 
 ## Publish to an existing repository
 
-`upload(source, repo, *, type, file=None, revision="main", message="Upload with DataShoal", token=None)` returns the new commit ID. This call writes to the remote repository. Supply a write token using `token=` or `HF_TOKEN`.
+`upload(source, repo, *, type, file=None, revision=None, message="Upload with DataShoal", token=None)` returns the new commit ID. `revision=None` targets `main`. This call writes to the remote repository. Supply a write token using `token=` or `HF_TOKEN`.
 
 ```python
 from datashoal import upload

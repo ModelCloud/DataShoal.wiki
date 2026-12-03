@@ -4,21 +4,21 @@
 
 Full signatures and usage: [Parquet and Arrow](API-Reference#parquet-and-arrow).
 
-Use `read_parquet(path, *, columns=None)` for top-level projection. Iteration and `take` stream rows. `collect()` materializes the result in order and can read larger, multi-group shards in parallel. Projection lets a text-only calibration job skip nested message columns.
+Use `Parquet.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider="hf")` for top-level projection. Pass a local path, or a repository ID with `file=` to resolve a cached repository shard as [`load()`](Loading-Reference) does. Iteration and `take` stream rows. `collect()` materializes the result in order and can read larger, multi-group shards in parallel. Projection lets a text-only calibration job skip nested message columns.
 
 ```python
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from datashoal import read_parquet, read_parquet_buffers, write_parquet
+from datashoal import Parquet
 
 with TemporaryDirectory() as tmp:
     path = Path(tmp) / "train.parquet"
     rows = [{"id": 1, "messages": [{"role": "user", "content": "hello"}]},
             {"id": 2, "messages": []}]
     schema = {"id": "int32", "messages": [{"role": "string", "content": "string"}]}
-    write_parquet(path, rows, schema=schema, row_group_size=1)
-    assert read_parquet(path, columns=["messages"]).take(1) == [{"messages": rows[0]["messages"]}]
-    assert [i for page in read_parquet_buffers(path, "id") for i in page] == [1, 2]
+    Parquet.save(path, rows, schema=schema, row_group_size=1)
+    assert Parquet.load(path, columns=["messages"]).take(1) == [{"messages": rows[0]["messages"]}]
+    assert [i for page in Parquet.load_buffers(path, "id") for i in page] == [1, 2]
 ```
 
 ## Mapping lifetime
@@ -29,16 +29,16 @@ Streaming can decode several small row groups concurrently and yields them in fi
 
 ## Write a shard
 
-`write_parquet(path, rows, *, schema, row_group_size=1024, compression="none")` accepts an iterable of dictionaries. Give each field an explicit type: `bool`, `int32`, `int64`, `float32`, `float64`, `binary` or `string`. Use a one-element list for a list type and a nested dictionary for a struct. Fields are nullable. Empty lists and null lists retain distinct meanings. The writer uses PLAIN pages and publishes the finished file atomically. Select `compression="gzip"` for compressed output. Lower the group size to reduce writer memory.
+`Parquet.save(path, rows, *, schema, row_group_size=1024, compression="none")` accepts an iterable of dictionaries. Give each field an explicit type: `bool`, `int32`, `int64`, `float32`, `float64`, `binary` or `string`. Use a one-element list for a list type and a nested dictionary for a struct. Fields are nullable. Empty lists and null lists retain distinct meanings. The writer uses PLAIN pages and publishes the finished file atomically. Select `compression="gzip"` for compressed output. Lower the group size to reduce writer memory.
 
 ## Read supported pages
 
 The reader handles V1 and V2 pages, PLAIN and dictionary values, RLE booleans, nested lists and structs. It supports uncompressed, Snappy and gzip pages. Zstandard requires Python 3.14+ with the standard-library Zstandard codec. Unsupported encodings and logical types, including decimal and timestamp columns, can raise an error. Select supported columns when those other fields are irrelevant.
 
-`read_parquet_buffers(path, column)` yields a read-only, typed memoryview for each page of one flat numeric column. Values must be non-null. Consume pages individually to bound memory. Combining buffers into a single array can require a copy.
+`Parquet.load_buffers(source, column, *, file=None, ...)` yields a read-only, typed memoryview for each page of one flat numeric column. Values must be non-null. Consume pages individually to bound memory. Combining buffers into a single array can require a copy.
 
 ## Saved Hugging Face Arrow streams
 
-`read_arrow_ipc(path, *, columns=None)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
+`ArrowIPC.load(source, *, file=None, columns=None, ...)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
 
-`datashoal.arrow.sample_arrow_ipc(paths, count, *, rng, columns=None)` samples across shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches, and returns the requested rows in RNG order.
+`ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches, and returns the requested rows in RNG order.

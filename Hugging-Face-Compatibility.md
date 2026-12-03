@@ -47,4 +47,20 @@ from huggingface_hub import hf_hub_download
 
 The shim exposes the classes and functions listed on this page. Consumers using additional upstream submodules, formatting modes, Hub APIs or transform caching need the corresponding upstream packages. Installing over an already imported upstream module raises `RuntimeError`. Start a fresh process and install the shim before the first upstream import.
 
+## SafeTensors handle
+
+`hf_compat.safe_open(filename, framework="pt", device="cpu")` follows the `safetensors.safe_open` spelling for code that reads a local shard by name. It requires PyTorch; importing `hf_compat` does not import it. No `safetensors` import shim is installed, so call it through `hf_compat`. The handle is a context manager with `keys()`, `metadata()`, `get_tensor(name)` and `get_slice(name)`.
+
+```python
+import torch
+from datashoal import SafeTensors as st, hf_compat
+
+st.save("model.safetensors", {"scale": torch.tensor([[1.0, 2.0], [3.0, 4.0]])})
+with hf_compat.safe_open("model.safetensors", framework="pt") as handle:
+    assert handle.keys() == ["scale"]
+    assert handle.get_slice("scale")[0:1].tolist() == [[1.0, 2.0]]
+```
+
+Each `get_tensor` maps only that tensor's bytes. `get_slice(name)[start:stop]` reads leading rows; other indexing materializes the tensor first. Only `framework="pt"` is supported. [Indexed PyTorch reads](SafeTensors#indexed-pytorch-reads)
+
 [Native stream semantics](Datasets-and-Calibration) · [Hub cache paths](Hub-and-Caches)

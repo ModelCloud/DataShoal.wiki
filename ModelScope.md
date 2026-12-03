@@ -16,7 +16,7 @@ offline_path = load("Qwen/Qwen2.5-0.5B", type="model", provider="modelscope",
 assert offline_path == path
 ```
 
-For a dataset, choose a shard by filename. Supported files open as native row streams. Use the following functions from `datashoal.modelscope` when a consumer needs a string path.
+For a dataset, choose a shard by filename. Supported files open as native row streams. Use the following functions from `datashoal.modelscope_compat` when a consumer needs a string path.
 
 | Function | Resolves |
 | --- | --- |
