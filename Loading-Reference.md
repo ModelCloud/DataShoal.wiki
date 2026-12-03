@@ -2,16 +2,17 @@
 
 # Loading reference
 
-`load(source, *, type, file=None, split=None, config="default", revision=None, download=False, token=None, provider="hf")`
+`load(source, *, type, file=None, split=None, config="default", revision=None, download=False, token=None, provider="hf", limits=None)`
 
 | Input | Result |
 | --- | --- |
-| Local directory or complete repository snapshot, either type | `pathlib.Path` to the directory |
+| Local directory or complete repository snapshot, model or dataset | `pathlib.Path` to the directory |
 | Local model file or model repository with `file=` | `Path` to the file |
 | Supported dataset shard supplied as a local path or as `file=` | Repeatable native `Dataset` of row dictionaries |
+| SafeTensors file or model repository with `file=`, using `type="safetensors"` | Context manager for reading one tensor archive. An optional `TensorLimits` sets its resource budgets. |
 | HF dataset repository with `split=` | Repeatable native `Dataset` for that named split |
 
-Supply `type="model"` or `type="dataset"`. Use an existing local path, a `Path` to an intended local file, or a repository ID. A missing `Path` raises `FileNotFoundError`. `file` is a relative path inside the directory or repository. `split` selects a Hub dataset split and is mutually exclusive with `file`. For local shards, pass their paths to `read()`; for local split discovery, use [hf_compat.load_dataset](Hugging-Face-Compatibility).
+Choose `type="model"`, `type="dataset"` or `type="safetensors"`. Use an existing local path, a `Path` to an intended local file, or a repository ID. A missing `Path` raises `FileNotFoundError`. `file` is a relative path inside the directory or repository. `split` selects a Hub dataset split and is mutually exclusive with `file`. For local shards, pass their paths to `read()`; for local split discovery, use [hf_compat.load_dataset](Hugging-Face-Compatibility).
 
 | Download argument | Behavior |
 | --- | --- |

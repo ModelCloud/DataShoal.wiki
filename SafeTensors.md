@@ -8,12 +8,12 @@ DataShoal can inspect, read and write a local SafeTensors file using Python and 
 
 ```python
 from struct import pack, unpack
-from datashoal import TensorData, open_safetensors, write_safetensors
+from datashoal import TensorData, load, write_safetensors
 
 weights = TensorData("F32", (2,), pack("<2f", 1.25, 2.5))
 write_safetensors("model.safetensors", {"scale": weights}, metadata={"source": "example"})
 
-with open_safetensors("model.safetensors") as archive:
+with load("model.safetensors", type="safetensors") as archive:
     print(archive.metadata["source"])
     print(archive.tensors["scale"].shape)
     print(unpack("<2f", archive.read("scale")))
@@ -23,13 +23,13 @@ with open_safetensors("model.safetensors") as archive:
 
 ## Read only the bytes you need
 
-`open_safetensors(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `dtype`, `shape` and `nbytes`. Payloads stay on disk until requested. Use a local shard path directly, including a path returned by `load(..., type="model", file="model.safetensors")`.
+`load(path, type="safetensors")` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `dtype`, `shape` and `nbytes`. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with load("org/model", type="safetensors", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
 
 ```python
 import hashlib
-from datashoal import open_safetensors
+from datashoal import load
 
-with open_safetensors("model.safetensors") as archive:
+with load("model.safetensors", type="safetensors") as archive:
     digest = hashlib.sha256()
     for chunk in archive.chunks("scale", size=1024 * 1024):
         digest.update(chunk)
@@ -45,10 +45,10 @@ Large owned reads on POSIX use a just-in-time compiled CPython routine that fill
 
 ```python
 import torch
-from datashoal import open_safetensors, write_safetensors
+from datashoal import load, write_safetensors
 
 write_safetensors("model.safetensors", {"scale": torch.tensor([1.25, 2.5])})
-with open_safetensors("model.safetensors") as archive:
+with load("model.safetensors", type="safetensors") as archive:
     scale = archive.torch("scale")  # Writable CPU tensor with its own storage.
 ```
 
@@ -62,7 +62,7 @@ The reader checks UTF-8 JSON, duplicate keys, nesting, dimensions, exact tensor 
 
 ## Resource budgets
 
-Both `open_safetensors(path, limits=...)` and `write_safetensors(path, tensors, limits=...)` accept an immutable `TensorLimits`. The defaults apply per archive.
+Both `load(path, type="safetensors", limits=...)` and `write_safetensors(path, tensors, limits=...)` accept an immutable `TensorLimits`. The defaults apply per archive.
 
 | Limit | Default | Applies to |
 | --- | ---: | --- |
@@ -77,9 +77,9 @@ Both `open_safetensors(path, limits=...)` and `write_safetensors(path, tensors, 
 Stream a multi-gigabyte weight with `archive.chunks(name)` or fill an existing allocation with `archive.readinto(name, buffer)`. For a trusted weight that must be materialized, choose a budget that fits available memory.
 
 ```python
-from datashoal import TensorLimits, open_safetensors
+from datashoal import TensorLimits, load
 
-with open_safetensors("model.safetensors", limits=TensorLimits(max_materialized_bytes=2 << 30)) as archive:
+with load("model.safetensors", type="safetensors", limits=TensorLimits(max_materialized_bytes=2 << 30)) as archive:
     weights = archive.read("scale")
 ```
 
