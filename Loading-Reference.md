@@ -32,4 +32,4 @@ config_path = load("org/model", type="model", file="config.json",
 
 `download(repo, filename, *, revision="main", local_only=False, token=None, type="dataset")` returns a `Path`, including for a dataset shard. Calling this function explicitly permits a cache fill by default. Set `local_only=True` for cache-only access. Use `read(path)` to iterate a downloaded data file.
 
-[Hub cache layout](Hub-and-Caches) · [ModelScope options](ModelScope) · [Upload reference](Xet-and-Uploads)
+[Read a local checkpoint](SafeTensors) · [Hub cache layout](Hub-and-Caches) · [ModelScope options](ModelScope) · [Upload reference](Xet-and-Uploads)

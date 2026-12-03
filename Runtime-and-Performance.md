@@ -22,14 +22,30 @@ The project benchmark measures end-to-end local reads into equivalent Python row
 
 ### Reproduce the comparison
 
-The [README results](https://github.com/ModelCloud/DataShoal#parquet-benchmarks) are medians of 51 runs in randomized order on an Apple M5 Ultra with CPython 3.12.14, DataShoal 0.1.0, PyArrow 26.0.1, Datasets 5.2.0 and NumPy 2.5.5. The JIT and local filesystem cache were warm. Each read includes opening the source and producing the indicated output. Datasets streaming reads Parquet in Arrow batches. Datasets cached reopens a prepared local Arrow cache, with initial cache preparation outside the timer. The benchmark checks output equality before timing. The write comparison uses identical Python rows, 1,000-row groups and uncompressed output for both writers.
-
-To reproduce from a DataShoal checkout, run the following in a fresh CPython 3.12 environment. The comparison libraries are benchmark-only dependencies.
+The README compares full collection and streamed consumption of equal Python rows from the same local chat data. The benchmark checks a SHA-256 digest of every row in order. Each library and mode runs in three fresh processes. Time is the median of their warm medians (17 timed scans for 10,000 rows and 9 for 100,000). Peak resident memory is the median whole-process high-water mark after the first scan, including library imports. HF Datasets uses its prepared cache for collection and its Parquet source for streaming. Batch size is 1,024. The machine was an Apple M5 Ultra with CPython 3.12.14.
 
 ```sh
 python -m pip install . 'pyarrow==26.0.1' 'datasets==5.2.0' 'numpy==2.5.5'
 curl -fL https://huggingface.co/datasets/neuralmagic/calibration/resolve/fb6bc2f8c66543876fb31613f5872b9030220e15/llm.parquet -o llm.parquet
-HF_HUB_OFFLINE=1 python benchmarks/parquet.py llm.parquet --runs 51
+python benchmarks/read_modes.py llm.parquet --runs 17
 ```
+
+Generate the larger fixture by repeating the original ten row groups ten times with PyArrow 26.0.1:
+
+```python
+import pyarrow.parquet as pq
+
+with pq.ParquetFile("llm.parquet") as source:
+    with pq.ParquetWriter("large.parquet", source.schema_arrow, compression="snappy") as out:
+        for _ in range(10):
+            for i in range(source.num_row_groups):
+                out.write_table(source.read_row_group(i))
+```
+
+Run `python benchmarks/read_modes.py large.parquet --runs 9`. Decode speed depends on page layout, compression, projection and output type. [Comparison harness](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/read_modes.py)
+
+### SafeTensors file I/O
+
+Run `python benchmarks/tensors.py --mib 64 --runs 25` with NumPy and reference SafeTensors 0.8.0 installed for comparison. Each backend reads the same local I32 file into independently owned bytes. The streaming case consumes 1 MiB chunks. The Rust-backed reader uses its NumPy binding and converts each result to bytes. Framework views have different ownership and are outside this measurement. Writes start from the same contiguous array and finish when the file is closed. DataShoal uses an atomic replacement. Neither writer benchmark requests a durable disk flush. The harness alternates implementations in randomized order, reports medians after warm-up and checks payload hashes in both directions. [Comparison harness](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/tensors.py)
 
 [Parquet operations](Parquet-and-Arrow-IPC) · [Developer verification](Developer-Guide)

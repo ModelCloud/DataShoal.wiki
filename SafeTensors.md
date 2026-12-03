@@ -1,0 +1,86 @@
+<!-- SPDX-FileCopyrightText: 2026 ModelCloud.ai, @qubitiium (https://x.com/qubitium), and DataShoal contributors -->
+
+# SafeTensors checkpoints
+
+DataShoal can inspect, read and write a local SafeTensors file using Python and its bundled codecs. The format stores named, dense, row-major tensors as little-endian bytes with a JSON index. It carries no executable checkpoint code. PyTorch is optional. [Upstream file format](https://github.com/safetensors/safetensors#format)
+
+## Write and read raw weights
+
+```python
+from struct import pack, unpack
+from datashoal import TensorData, open_safetensors, write_safetensors
+
+weights = TensorData("F32", (2,), pack("<2f", 1.25, 2.5))
+write_safetensors("model.safetensors", {"scale": weights}, metadata={"source": "example"})
+
+with open_safetensors("model.safetensors") as archive:
+    print(archive.metadata["source"])
+    print(archive.tensors["scale"].shape)
+    print(unpack("<2f", archive.read("scale")))
+```
+
+`TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
+
+## Read only the bytes you need
+
+`open_safetensors(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `dtype`, `shape` and `nbytes`. Payloads stay on disk until requested. Use a local shard path directly, including a path returned by `load(..., type="model", file="model.safetensors")`.
+
+```python
+import hashlib
+from datashoal import open_safetensors
+
+with open_safetensors("model.safetensors") as archive:
+    digest = hashlib.sha256()
+    for chunk in archive.chunks("scale", size=1024 * 1024):
+        digest.update(chunk)
+    target = bytearray(archive.tensors["scale"].nbytes)
+    archive.readinto("scale", target)
+```
+
+`read(name)` returns owned bytes. `chunks(name, size=8 << 20)` yields independently owned bytes and reads on demand. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
+
+Large owned reads on POSIX use a just-in-time compiled CPython routine that fills the final buffer in bounded positional reads and releases the GIL during I/O. Short reads to bytes use CPython's positional read directly. A portable fallback fills a buffer through the file object. No operation maps the whole checkpoint. Independent reads can share one archive. Closing prevents new operations, while in-flight reads retain their original file descriptor.
+
+## Use PyTorch when installed
+
+```python
+import torch
+from datashoal import open_safetensors, write_safetensors
+
+write_safetensors("model.safetensors", {"scale": torch.tensor([1.25, 2.5])})
+with open_safetensors("model.safetensors") as archive:
+    scale = archive.torch("scale")  # Writable CPU tensor with its own storage.
+```
+
+Pass `device="cuda"` or another available device to transfer the result. The archive exposes its `torch` method when PyTorch is installed. The adapter accepts dense PyTorch tensors, including noncontiguous inputs, on little-endian machines. It uses PyTorch's public byte-buffer operations and imports the framework only when its adapter is used. Availability of particular tensor dtypes and accelerator devices depends on the installed PyTorch build.
+
+## Wire dtypes and validation
+
+Raw reads and writes support BOOL, signed and unsigned 8/16/32/64-bit integers, F16, BF16, F32, F64, C64, F4, F6_E2M3, F6_E3M2, F8_E4M3, F8_E5M2, F8_E4M3FNUZ, F8_E5M2FNUZ and F8_E8M0. Packed tensors must occupy a whole number of bytes. Use raw buffers for the 4-bit and 6-bit formats. [Published dtype list](https://docs.rs/safetensors/0.8.0/safetensors/tensor/enum.Dtype.html)
+
+The reader checks UTF-8 JSON, duplicate keys, nesting, dimensions, exact tensor sizes, and a payload index with complete, nonoverlapping coverage. A structural scan bounds collection sizes before the JSON decoder allocates the header objects. Reading or writing one shard has no network effects. Applications select individual shards for sharded checkpoints.
+
+## Resource budgets
+
+Both `open_safetensors(path, limits=...)` and `write_safetensors(path, tensors, limits=...)` accept an immutable `TensorLimits`. The defaults apply per archive.
+
+| Limit | Default | Applies to |
+| --- | ---: | --- |
+| `max_header_bytes` | 16 MiB | Encoded JSON including padding. The format ceiling is 100,000,000 bytes. |
+| `max_tensors` | 65,536 | Named tensors |
+| `max_rank` | 32 | Dimensions per tensor |
+| `max_metadata_entries` | 4,096 | String pairs in file metadata |
+| `max_materialized_bytes` | 1 GiB | Owned whole-tensor reads, PyTorch loads and full contiguous copies for PyTorch writes |
+| `max_chunk_bytes` | 64 MiB | Chunk output and bounded data transfers. Default stream chunks use up to 8 MiB. |
+| `max_file_bytes` | 1 TiB | Aggregate header, prefix and tensor bytes |
+
+Stream a multi-gigabyte weight with `archive.chunks(name)` or fill an existing allocation with `archive.readinto(name, buffer)`. For a trusted weight that must be materialized, choose a budget that fits available memory.
+
+```python
+from datashoal import TensorLimits, open_safetensors
+
+with open_safetensors("model.safetensors", limits=TensorLimits(max_materialized_bytes=2 << 30)) as archive:
+    weights = archive.read("scale")
+```
+
+[Loading reference](Loading-Reference) · [Runtime and performance](Runtime-and-Performance)

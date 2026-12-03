@@ -12,6 +12,7 @@ DataShoal 0.1.0 reads calibration rows and resolves model and dataset artifacts.
 | Choose between a path, a row stream and an in-memory result | [Loading reference](Loading-Reference) |
 | Prepare text, chat or token IDs for GPT-QModel | [Datasets and calibration](Datasets-and-Calibration) |
 | Project Parquet columns, read numeric buffers or open saved Arrow shards | [Parquet and Arrow IPC](Parquet-and-Arrow-IPC) |
+| Inspect, stream or write checkpoint weights | [SafeTensors](SafeTensors) |
 | Download a checkpoint once and reuse it offline | [Hugging Face Hub and caches](Hub-and-Caches) |
 | Upload model weights or dataset shards to a Hub repository | [Xet transfers and uploads](Xet-and-Uploads) |
 | Load files through ModelScope | [ModelScope](ModelScope) |

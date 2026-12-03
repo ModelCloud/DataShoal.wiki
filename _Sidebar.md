@@ -15,6 +15,7 @@
 
 **Manage artifacts**
 
+- [SafeTensors checkpoints](SafeTensors)
 - [Hub and caches](Hub-and-Caches)
 - [Xet transfers and uploads](Xet-and-Uploads)
 - [ModelScope](ModelScope)

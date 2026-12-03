@@ -19,6 +19,12 @@ with TemporaryDirectory() as tmp:
     assert [i for page in read_parquet_buffers(path, "id") for i in page] == [1, 2]
 ```
 
+## Mapping lifetime
+
+Local Parquet and Arrow streams use read-only mappings of up to 8 MiB. Independent cursors share a window while they need it. Moving past a window or closing its final cursor releases that mapping. Rows and typed page buffers own their backing data and stay valid after close. Use immutable input files or publish replacements atomically. Truncating a live mapped file in place can invalidate operating-system mappings.
+
+Streaming can decode several small row groups concurrently and yields them in file order. It reads large groups serially. Streaming bounds read-ahead, while the memory needed to decode one page or assemble one row still depends on its contents. Full collection retains every returned Python row. Closing a cursor early cancels queued work and waits for active readers to release their windows.
+
 ## Write a shard
 
 `write_parquet(path, rows, *, schema, row_group_size=1024, compression="none")` accepts an iterable of dictionaries. Give each field an explicit type: `bool`, `int32`, `int64`, `float32`, `float64`, `binary` or `string`. Use a one-element list for a list type and a nested dictionary for a struct. Fields are nullable. Empty lists and null lists retain distinct meanings. The writer uses PLAIN pages and publishes the finished file atomically. Select `compression="gzip"` for compressed output. Lower the group size to reduce writer memory.
