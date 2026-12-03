@@ -21,6 +21,10 @@ with st.load("model.safetensors") as archive:
 
 `st.TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
 
+## Serialize in memory
+
+Use `payload = st.dumps(tensors, metadata={"format": "pt"})` to produce immutable checkpoint bytes. Use `with st.loads(payload) as archive:` to read those bytes with the same index validation and tensor operations as a file. Both accept `limits=`. The complete output of `dumps` must also fit the whole-tensor materialization budget.
+
 ## Read only the bytes you need
 
 `st.load(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `dtype`, `shape` and `nbytes`. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with st.load("org/model", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
