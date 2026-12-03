@@ -161,10 +161,10 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.mapped_bytes(path)` | `tr.mapped_bytes(path)` reports bytes mapped into this Linux process or -1 if unavailable. |
 | `tr.CheckpointIndex(files, *, limits=DEFAULT)` | `tr.CheckpointIndex([path])` is the constructor exposed through st.index. files lists shard paths and refs maps names to TensorRef objects. |
 | `tr.TensorRef.wire_dtype` | SafeTensors dtype code from the header, e.g. `"F4"`. |
-| `tr.TensorRef.wire_shape` | Unpacked shape from the header. An F4 weight with logical shape (4, 8) has PyTorch shape (4, 4). |
+| `tr.TensorRef.wire_shape` | Value counts along each axis in the file header. Use ref.nbytes for the byte count. [Worked F16 and F4 examples](SafeTensors#wire-shape-pytorch-shape-and-byte-size) |
 | `tr.TensorRef.read(*, rows=None, device='cpu', limits=DEFAULT)` | `idx["x"].read(rows=(0, 1))` reads a leading-dimension range on the requested device. Use indexed references so shard identity is verified. |
 | `tr.TensorRef.dtype` | `idx["x"].dtype` returns the corresponding runtime dtype or raises for unsupported types. |
-| `tr.TensorRef.shape` | `idx["x"].shape` returns the storage shape, accounting for packed elements. |
+| `tr.TensorRef.shape` | `idx["x"].shape` equals the dimensions of a full `idx["x"].read()` in PyTorch elements. [Packed shapes and slicing](SafeTensors#reading-a-slice) |
 | `tr.read_one(ref, device='cpu', *, rows=None, limits=DEFAULT)` | `tr.read_one(idx["x"], rows=(0, 1))` reads a single reference. |
 | `tr.read_tensors(refs, *, device='cpu', dtype=None, granularity='module', zero_copy=True, window_bytes=268435456, limits=DEFAULT)` | Same callable as st.read_tensors. Use zero_copy=False to request owning tensor copies. |
 | `tr.safe_open(path, framework='pt', device='cpu')` | `with tr.safe_open(path) as h: ...` opens a targeted PyTorch compatibility handle. |

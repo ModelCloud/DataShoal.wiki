@@ -116,9 +116,39 @@ for ref, value in st.read_tensors([weights["layer.weight"]], device="cpu", zero_
     print(ref.name, value.shape)
 ```
 
-For F16 and other unpacked types, `ref.shape == ref.wire_shape`. For F4, a header shape of (4, 8) counts 32 four-bit values. PyTorch stores two in each one-byte element, so `ref.shape` is (4, 4). Both describe the same 16 bytes.
-
 The index reads shard headers and detects duplicate names. Compatible CPU tensors can share a private mapping of adjacent selected weights. Changes to those tensors stay private, and the mapping lives as long as its last view. Keep source files immutable while tensors reference them. Oversized weights are copied in segments. `window_bytes` bounds each mapping (256 MiB by default), and `TensorLimits.max_materialized_bytes` bounds individual copies. Pass device or dtype callbacks to choose placement and casting per tensor.
+
+## Wire shape, PyTorch shape, and byte size
+
+**Use `ref.wire_shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.read()`?”** Its unit is PyTorch elements. Use `ref.nbytes` for the payload length in bytes. All three are available before reading the payload.
+
+| Header dtype (`wire_dtype`) | Header shape (`wire_shape`) | Shape returned by PyTorch (`shape`) | Payload bytes per row | Total (`nbytes`) |
+| --- | --- | --- | ---: | ---: |
+| F16 | (4, 8) | (4, 8) | 16 | 64 |
+| F4 | (4, 8) | (4, 4) | 4 | 16 |
+
+Consider one row with eight F4 values. Each pair fits in one byte, so the encoded row occupies four bytes. PyTorch’s `float4_e2m1fn_x2` dtype exposes each pair as one tensor element. Four rows therefore give PyTorch shape `(4, 4)`. The file and tensor describe the same payload. For F16, each PyTorch element holds one value and occupies two bytes, so the two shapes agree.
+
+### Reading a slice
+
+`ref.read(rows=(start, stop))` uses the first axis of `ref.shape`, with an exclusive stop. In the matrix above, `rows=(0, 1)` reads one complete row of eight F4 values. For a **one-dimensional** F4 tensor with `wire_shape == (8,)`, PyTorch shape is `(4,)`. The same slice then reads one packed element containing two F4 values.
+
+This example requires PyTorch with the packed F4 dtype.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from datashoal import SafeTensors as st
+
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "example.safetensors"
+    st.save(path, {"weights": st.TensorData("F4", (4, 8), bytes(16))})
+    ref = st.index(path)["weights"]
+    assert ref.wire_shape == (4, 8)
+    assert ref.shape == ref.read().shape == (4, 4)
+    assert ref.nbytes == 16
+    assert ref.read(rows=(0, 1)).shape == (1, 4)
+```
 
 ## Citation
 
