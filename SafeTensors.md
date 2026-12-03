@@ -37,7 +37,7 @@ with open_safetensors("model.safetensors") as archive:
     archive.readinto("scale", target)
 ```
 
-`read(name)` returns owned bytes. `chunks(name, size=8 << 20)` yields independently owned bytes and reads on demand. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
+`read(name)` returns owned bytes. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
 
 Large owned reads on POSIX use a just-in-time compiled CPython routine that fills the final buffer in bounded positional reads and releases the GIL during I/O. Short reads to bytes use CPython's positional read directly. A portable fallback fills a buffer through the file object. No operation maps the whole checkpoint. Independent reads can share one archive. Closing prevents new operations, while in-flight reads retain their original file descriptor.
 
