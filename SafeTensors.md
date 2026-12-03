@@ -60,7 +60,7 @@ Pass `device="cuda"` or another available device to transfer the result. The arc
 
 ## Wire dtypes and validation
 
-Raw reads and writes support BOOL, signed and unsigned 8/16/32/64-bit integers, F16, BF16, F32, F64, C64, F4, F6_E2M3, F6_E3M2, F8_E4M3, F8_E5M2, F8_E4M3FNUZ, F8_E5M2FNUZ and F8_E8M0. Packed tensors must occupy a whole number of bytes. Use raw buffers for the 4-bit and 6-bit formats. [Published dtype list](https://docs.rs/safetensors/0.8.0/safetensors/tensor/enum.Dtype.html)
+Raw reads and writes support BOOL, signed and unsigned 8/16/32/64-bit integers, F16, BF16, F32, F64, C64, F4, F6_E2M3, F6_E3M2, F8_E4M3, F8_E5M2, F8_E4M3FNUZ, F8_E5M2FNUZ and F8_E8M0. Packed tensors must occupy a whole number of bytes. F4 can also use a PyTorch runtime with packed float4 support. Use raw buffers for 6-bit formats. [Published dtype list](https://docs.rs/safetensors/0.8.0/safetensors/tensor/enum.Dtype.html)
 
 The reader checks UTF-8 JSON, duplicate keys, nesting, dimensions, exact tensor sizes, and a payload index with complete, nonoverlapping coverage. A structural scan bounds collection sizes before the JSON decoder allocates the header objects. Reading or writing one shard has no network effects. Applications select individual shards for sharded checkpoints.
 
@@ -86,6 +86,32 @@ from datashoal import SafeTensors as st
 with st.load("model.safetensors", limits=st.TensorLimits(max_materialized_bytes=2 << 30)) as archive:
     weights = archive.read("scale")
 ```
+
+## Select rows and repartition shards
+
+Inspect a local shard and stream a range of leading rows into a new archive. This path works with Python alone and preserves the stored dtype.
+
+```python
+from datashoal import SafeTensors as st
+
+layout = st.layout("model-00001.safetensors")
+st.save("subset.safetensors", {"embedding": layout.select("embedding", rows=(16, 32))})
+```
+
+Pass `durable=True` to flush and sync the output file before atomic replacement. For applications that stream payloads from several formats, `st.encode_header(specs, metadata=...)` builds a validated header from ordered `(name, dtype, shape, byte_count)` entries.
+
+## Indexed PyTorch reads
+
+```python
+from datashoal import SafeTensors as st
+
+weights = st.index(["model-00001.safetensors", "model-00002.safetensors"])
+rows = weights["embedding"].read(rows=(16, 32))
+for ref, value in st.read_tensors([weights["layer.weight"]], device="cpu", zero_copy=True):
+    print(ref.name, value.shape)
+```
+
+The index reads shard headers and detects duplicate names. Compatible CPU tensors can share a private mapping of adjacent selected weights. Changes to those tensors stay private, and the mapping lives as long as its last view. Keep source files immutable while tensors reference them. Oversized weights are copied in segments. `window_bytes` bounds each mapping (256 MiB by default), and `TensorLimits.max_materialized_bytes` bounds individual copies. Pass device or dtype callbacks to choose placement and casting per tensor.
 
 ## Citation
 
