@@ -18,6 +18,18 @@ Use `take(n)` for a preview, `sample(n, seed=...)` for a bounded-memory represen
 
 ## Interpret the benchmarks
 
-The project benchmark measures end-to-end local reads into equivalent Python rows or contiguous numeric arrays, and writes from the same Python rows. It compares warm runs after JIT compilation. Datasets streaming reads the source Parquet; Datasets cached reopens a prepared Arrow cache with preparation outside the timer. Use the same result type and cache state when comparing your own workload. The checked-in benchmark validates equal outputs before timing. The README records the fixture revision, dependency versions, machine and measured medians. [Results and reproduction command](https://github.com/ModelCloud/DataShoal#parquet-benchmarks) · [Benchmark script](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/parquet.py)
+The project benchmark measures end-to-end local reads into equivalent Python rows or contiguous numeric arrays, and writes from the same Python rows. It compares warm runs after JIT compilation. Datasets streaming reads the source Parquet; Datasets cached reopens a prepared Arrow cache with preparation outside the timer. Use the same result type and cache state when comparing your own workload. The checked-in benchmark validates equal outputs before timing. [Benchmark script](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/parquet.py)
+
+### Reproduce the comparison
+
+The [README results](https://github.com/ModelCloud/DataShoal#parquet-benchmarks) are medians of 51 runs in randomized order on an Apple M5 Ultra with CPython 3.12.14, DataShoal 0.1.0, PyArrow 26.0.1, Datasets 5.2.0 and NumPy 2.5.5. The JIT and local filesystem cache were warm. Each read includes opening the source and producing the indicated output. Datasets streaming reads Parquet in Arrow batches. Datasets cached reopens a prepared local Arrow cache, with initial cache preparation outside the timer. The benchmark checks output equality before timing. The write comparison uses identical Python rows, 1,000-row groups and uncompressed output for both writers.
+
+To reproduce from a DataShoal checkout, run the following in a fresh CPython 3.12 environment. The comparison libraries are benchmark-only dependencies.
+
+```sh
+python -m pip install . 'pyarrow==26.0.1' 'datasets==5.2.0' 'numpy==2.5.5'
+curl -fL https://huggingface.co/datasets/neuralmagic/calibration/resolve/fb6bc2f8c66543876fb31613f5872b9030220e15/llm.parquet -o llm.parquet
+HF_HUB_OFFLINE=1 python benchmarks/parquet.py llm.parquet --runs 51
+```
 
 [Parquet operations](Parquet-and-Arrow-IPC) · [Developer verification](Developer-Guide)
