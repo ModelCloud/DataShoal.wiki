@@ -44,6 +44,10 @@ with pq.ParquetFile("llm.parquet") as source:
 
 Run `python benchmarks/read_modes.py large.parquet --runs 9`. Decode speed depends on page layout, compression, projection and output type. [Comparison harness](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/read_modes.py)
 
+### Parquet projection, numeric reads and writes
+
+With the same environment and downloaded chat shard, run `HF_HUB_OFFLINE=1 python benchmarks/parquet.py llm.parquet --runs 51`. Each value is the median of 51 timed operations in one process after warm-up, with implementation order randomized each round. The script also generates 250,000 integer IDs and checks agreement on both Python rows and NumPy arrays. In this comparison the HF streaming reader collects its batches into the requested full output. Both writers use uncompressed Parquet with 1,000 rows per group. [README results](https://github.com/ModelCloud/DataShoal#parquet-projection-numeric-reads-and-writes)
+
 ### SafeTensors file I/O
 
 Run `python benchmarks/tensors.py --mib 64 --runs 25` with NumPy and reference SafeTensors 0.8.0 installed for comparison. Each backend reads the same local I32 file into independently owned bytes. The streaming case consumes 1 MiB chunks. The Rust-backed reader uses its NumPy binding and converts each result to bytes. Framework views have different ownership and are outside this measurement. Writes start from the same contiguous array and finish when the file is closed. DataShoal uses an atomic replacement. Neither writer benchmark requests a durable disk flush. The harness alternates implementations in randomized order, reports medians after warm-up and checks payload hashes in both directions. [Comparison harness](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/tensors.py)
