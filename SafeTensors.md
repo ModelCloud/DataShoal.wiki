@@ -12,24 +12,24 @@ DataShoal can inspect, read and write a local SafeTensors file using Python and 
 from struct import pack, unpack
 from datashoal import SafeTensors as st
 
-weights = st.TensorData("F32", (2,), pack("<2f", 1.25, 2.5))
-st.save("model.safetensors", {"scale": weights}, metadata={"source": "example"})
+weights = st.TensorData(wire_dtype="F32", wire_shape=(2,), wire_data=pack("<2f", 1.25, 2.5))
+st.save("model.safetensors", {"scale": weights}, wire_metadata={"source": "example"})
 
 with st.load("model.safetensors") as archive:
-    print(archive.metadata["source"])
-    print(archive.tensors["scale"].shape)
+    print(archive.wire_metadata["source"])
+    print(archive.wire_tensors["scale"].wire_shape)
     print(unpack("<2f", archive.read("scale")))
 ```
 
-`st.TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
+`st.TensorData(wire_dtype, wire_shape, wire_data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
 
 ## Serialize in memory
 
-Use `payload = st.dumps(tensors, metadata={"format": "pt"})` to produce immutable checkpoint bytes. Use `with st.loads(payload) as archive:` to read those bytes with the same index validation and tensor operations as a file. Both accept `limits=`. The complete output of `dumps` must also fit the whole-tensor materialization budget.
+Use `payload = st.dumps(tensors, wire_metadata={"format": "pt"})` to produce immutable checkpoint bytes. Use `with st.loads(payload) as archive:` to read those bytes with the same index validation and tensor operations as a file. Both accept `limits=`. The complete output of `dumps` must also fit the whole-tensor materialization budget.
 
 ## Read only the bytes you need
 
-`st.load(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `dtype`, `shape` and `nbytes`. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with st.load("org/model", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
+`st.load(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `wire_dtype`, `wire_shape` and `wire_bytes`. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with st.load("org/model", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
 
 ```python
 import hashlib
@@ -39,7 +39,7 @@ with st.load("model.safetensors") as archive:
     digest = hashlib.sha256()
     for chunk in archive.chunks("scale", size=1024 * 1024):
         digest.update(chunk)
-    target = bytearray(archive.tensors["scale"].nbytes)
+    target = bytearray(archive.wire_tensors["scale"].wire_bytes)
     archive.readinto("scale", target)
 ```
 
@@ -96,11 +96,11 @@ Inspect a local shard and stream a range of leading rows into a new archive. Thi
 ```python
 from datashoal import SafeTensors as st
 
-layout = st.layout("model-00001.safetensors")
+layout = st.wire_layout("model-00001.safetensors")
 st.save("subset.safetensors", {"embedding": layout.select("embedding", rows=(16, 32))})
 ```
 
-Pass `durable=True` to flush and sync the output file before atomic replacement. For applications that stream payloads from several formats, `st.encode_header(specs, metadata=...)` builds a validated header from ordered `(name, dtype, shape, byte_count)` entries.
+Pass `durable=True` to flush and sync the output file before atomic replacement. For applications that stream payloads from several formats, `st.wire_encode_header(specs, wire_metadata=...)` builds a validated header from ordered `(name, dtype, shape, byte_count)` entries.
 
 ## Indexed PyTorch reads
 
@@ -128,6 +128,20 @@ The index reads shard headers and detects duplicate names. Compatible CPU tensor
 | F4 | (4, 8) | (4, 4) | 4 | 16 |
 
 Consider one row with eight F4 values. Each pair fits in one byte, so the encoded row occupies four bytes. PyTorch’s `float4_e2m1fn_x2` dtype exposes each pair as one tensor element. Four rows therefore give PyTorch shape `(4, 4)`. The file and tensor describe the same payload. For F16, each PyTorch element holds one value and occupies two bytes, so the two shapes agree.
+
+### Finding a tensor in the file
+
+`ref.wire_begin` is the absolute byte offset of the first payload byte; `ref.wire_end` is the exclusive end. Their difference is `ref.wire_bytes`. The JSON header expresses its `data_offsets` relative to `layout.wire_data_start`, the first payload byte after the header. For example, a tensor at header offsets [0, 16] occupies 16 bytes starting at `layout.wire_data_start`.
+
+```python
+layout = st.wire_layout(path)
+entry = layout.wire_header()[name]
+ref = st.index(path)[name]
+start, stop = entry["data_offsets"]
+assert ref.wire_begin == layout.wire_data_start + start
+assert ref.wire_end == layout.wire_data_start + stop
+assert ref.wire_bytes == stop - start
+```
 
 ### Reading a slice
 
