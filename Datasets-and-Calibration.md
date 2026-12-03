@@ -1,0 +1,48 @@
+<!-- SPDX-FileCopyrightText: 2026 ModelCloud.ai, @qubitiium (https://x.com/qubitium), and DataShoal contributors -->
+
+# Datasets and calibration
+
+`read(*paths, readers=None)` streams the supplied shards in order. Each pass reopens them. Keep the path order stable when reproducing a calibration sample.
+
+| Shard | Row representation |
+| --- | --- |
+| JSONL or JSON | One object per nonblank line, or a top-level array of objects for `.json`. Nested messages, IDs and masks retain their structure. |
+| UTF-8 text | One `{"text": line}` per line, including empty lines. |
+| CSV | A dictionary of strings using distinct, nonempty headers. Field counts must match. |
+| Parquet or Arrow IPC | Typed row values; see [binary formats](Parquet-and-Arrow-IPC). |
+
+Text formats accept outer gzip compression. Outer Zstandard compression requires Python 3.14+ with `compression.zstd`. Binary shards use their internal compression. Register a custom reader per call with `readers={".extension": function}`; the function receives a local path and yields row dictionaries.
+
+## Select rows for GPT-QModel
+
+```python
+from pathlib import Path
+from datashoal import read
+
+shards = sorted(Path("calibration/train").glob("*.jsonl.gz"))
+train = read(*shards)
+calibration = train.sample(128, seed=42)
+```
+
+For a loaded GPT-QModel model, pass these rows to `model.quantize(CalibrationConfig(dataset=calibration, batch_size=1))` using `CalibrationConfig` from `gptqmodel.quantization`. Text rows can carry `text`, chat rows `messages`, and tokenized rows `input_ids` and an optional `attention_mask`. GPT-QModel owns padding and tensor creation. Choose representative training examples and keep evaluation data separate.
+
+## Native stream operations
+
+| Operation | Timing and result |
+| --- | --- |
+| `map(fn)` | Lazy stream of the callback's returned rows. Return every field you want to retain. |
+| `filter(predicate)` | Lazy stream containing matching rows. |
+| `take(n)` | List of up to the first `n` rows. Stops consuming the stream at that prefix. |
+| `sample(n, seed=...)` | Uniform reservoir sample in shuffled order. Scans the stream for positive `n` and keeps O(n) rows. |
+| `batches(size)` | Iterator of lists, including the final partial batch. Size must be positive. |
+| `collect()` | Materializes all rows in order. Budget memory for the entire result. |
+
+```python
+from datashoal import Dataset
+
+rows = Dataset(lambda: ({"id": i} for i in range(6)))
+even = rows.filter(lambda r: r["id"] % 2 == 0).map(lambda r: {"input_ids": [r["id"]]})
+assert list(even.batches(2)) == [[{"input_ids": [0]}, {"input_ids": [2]}], [{"input_ids": [4]}]]
+```
+
+For a custom `Dataset(factory)`, the factory must return a fresh iterable for each pass. For indexed or column access use the [in-memory compatibility dataset](Hugging-Face-Compatibility).

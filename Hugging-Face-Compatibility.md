@@ -1,0 +1,48 @@
+<!-- SPDX-FileCopyrightText: 2026 ModelCloud.ai, @qubitiium (https://x.com/qubitium), and DataShoal contributors -->
+
+# Hugging Face compatibility
+
+Use `from datashoal import hf_compat` to call the HF-style operations needed for calibration. Direct imports of DataShoal leave other packages alone.
+
+## Select files, splits and return types
+
+`hf_compat.load_dataset(path, name=None, *, split=None, streaming=False, data_files=None, revision="main", local_only=True, token=None, readers=None)`
+
+- For explicit shards, use a format such as `"json"`, `"parquet"`, `"arrow"`, `"csv"` or `"text"` and supply `data_files` as a path, ordered sequence or split-to-paths mapping. A single file path also works as `path`.
+- For a local directory, supply `split` and optionally a config name. DataShoal discovers sorted split shards or follows the file sequence from a saved split’s `state.json`.
+- For a Hub dataset, pass a repository ID, config and split. Set `local_only=False` for remote access. Explicit repository-relative `data_files` are resolved at one commit.
+- `split="train[:128]"` selects an integer prefix. `"train[:10%]"` materializes the split to compute its length, even when requesting a stream.
+- A selected split or single file returns a `Dataset` or `IterableDataset`. A multi-split load without a selected split returns `DatasetDict` or `IterableDatasetDict`. Both mappings implement split-wide `map` and `filter`.
+
+## In-memory and streaming transforms
+
+```python
+from datashoal import hf_compat
+
+ds = hf_compat.Dataset.from_dict({"text": ["alpha", "beta"]})
+mapped = ds.map(lambda r: {"length": len(r["text"])})
+assert mapped[0] == {"text": "alpha", "length": 5}
+assert mapped.select([1])["length"] == [4]
+```
+
+`Dataset.from_list(rows)` and `Dataset.from_dict(columns)` own copies of their input. String indexing returns a column list, integer indexing a row dictionary, and slicing a dictionary of column lists. Read `column_names` to discover fields. `select(indices)`, `shuffle(seed=...)`, `filter(fn)` and `map(fn)` return materialized datasets.
+
+Compatibility `map` merges the callback output into the existing row. It supports `remove_columns`, `fn_kwargs`, and `batched=True` with `batch_size`. Batched callbacks receive a mapping of column lists and must yield equal-length output columns after merging. Materialized transforms run in one process and in memory. Streaming transforms are lazy. Streaming `take(n)` returns another iterable dataset; use `list(stream.take(n))` for a list.
+
+## Hub operations and import shims
+
+`hf_hub_download(repo_id, filename, ...)` and `snapshot_download(repo_id, ...)` return string paths. Both accept `repo_type`, `revision`, `token` and `local_files_only=True`. `upload_file(path_or_fileobj=..., path_in_repo=..., repo_id=..., ...)` accepts a local file path and returns the commit ID.
+
+For an application that imports the upstream packages by name, install just the requested shims **before importing the consumer**:
+
+```python
+from datashoal import hf_compat
+
+hf_compat.install("datasets", "huggingface_hub")
+from datasets import Dataset, load_dataset
+from huggingface_hub import hf_hub_download
+```
+
+The shim exposes the classes and functions listed on this page. Consumers using additional upstream submodules, formatting modes, Hub APIs or transform caching need the corresponding upstream packages. Installing over an already imported upstream module raises `RuntimeError`. Start a fresh process and install the shim before the first upstream import.
+
+[Native stream semantics](Datasets-and-Calibration) · [Hub cache paths](Hub-and-Caches)

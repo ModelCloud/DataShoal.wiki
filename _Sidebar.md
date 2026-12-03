@@ -1,0 +1,26 @@
+<!-- SPDX-FileCopyrightText: 2026 ModelCloud.ai, @qubitiium (https://x.com/qubitium), and DataShoal contributors -->
+
+**[DataShoal documentation](Home)**
+
+**Get started**
+
+- [Installation and quickstart](Installation-and-Quickstart)
+- [Loading reference](Loading-Reference)
+
+**Prepare calibration data**
+
+- [Datasets and calibration](Datasets-and-Calibration)
+- [Parquet and Arrow IPC](Parquet-and-Arrow-IPC)
+- [HF compatibility](Hugging-Face-Compatibility)
+
+**Manage artifacts**
+
+- [Hub and caches](Hub-and-Caches)
+- [Xet transfers and uploads](Xet-and-Uploads)
+- [ModelScope](ModelScope)
+
+**Operate and contribute**
+
+- [Runtime and performance](Runtime-and-Performance)
+- [Troubleshooting](Troubleshooting)
+- [Developer guide](Developer-Guide)
