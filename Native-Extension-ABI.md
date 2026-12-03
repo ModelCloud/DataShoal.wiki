@@ -4,7 +4,7 @@
 
 DataShoal 0.1.0 ships C sources. The running CPython builds a local extension with its own headers and extension suffix. The binary entry point is `PyInit__native(void)`, which initializes a Python module. DataShoal publishes no linkable C SDK, capsule, stable `abi3` binary, or tensor-pointer ownership interface. Applications use the [Python API](API-Reference). The tables below inventory the private Python-callable methods in that extension for maintainers diagnosing a codec or build.
 
-The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/160ad10/src/datashoal/native/codec.c)
+The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/160ad10/datashoal/native/codec.c)
 
 All arguments below are positional. Byte counts and offsets use bytes. Callers supply validated sizes from the enclosing format. Returned Python objects follow Python ownership rules.
 

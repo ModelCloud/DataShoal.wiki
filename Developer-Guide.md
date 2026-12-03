@@ -2,7 +2,7 @@
 
 # Developer guide
 
-The public surface starts at `src/datashoal/__init__.py`. Preserve cache-first model loading, repeatable calibration streams and support for free-threaded CPython. The build backend uses the standard library. LogBar provides runtime logging. NumPy, PyArrow and HF Datasets are used separately for benchmarking and interoperability checks.
+The public surface starts at `datashoal/__init__.py`. Preserve cache-first model loading, repeatable calibration streams and support for free-threaded CPython. The build backend uses the standard library. LogBar provides runtime logging. NumPy, PyArrow and HF Datasets are used separately for benchmarking and interoperability checks.
 
 | Area | Implementation | Verification |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ The public surface starts at `src/datashoal/__init__.py`. Preserve cache-first m
 From the repository root, using the corresponding interpreters:
 
 ```sh
-PYTHONPATH=src python3 -S -m unittest discover -s tests
+PYTHONPATH=. python3 -S -m unittest discover -s tests
 python3.14t -X gil=0 -S tests/run_free_threaded.py
 ```
 
@@ -31,7 +31,7 @@ For native codecs, verify offset arithmetic, allocation bounds, ownership and re
 
 ## Reproduce a fuzz run
 
-From a checkout on Linux or macOS, run `PYTHONPATH=src python tests/fuzz_codecs.py --cases 250`. Add `--seed 42` to replay a batch, or use the reported case seed and `--cases 1` to isolate a failure. The parent runs a separate worker, monitors its resident memory and wall time, and treats signals, timeouts and budget breaches as failures. The worker also limits CPU time and output file size. Set `--memory-mib` and `--timeout` to adjust the run budget.
+From a checkout on Linux or macOS, run `PYTHONPATH=. python tests/fuzz_codecs.py --cases 250`. Add `--seed 42` to replay a batch, or use the reported case seed and `--cases 1` to isolate a failure. The parent runs a separate worker, monitors its resident memory and wall time, and treats signals, timeouts and budget breaches as failures. The worker also limits CPU time and output file size. Set `--memory-mib` and `--timeout` to adjust the run budget.
 
 The harness compares generated and mutated inputs across the JIT and portable codecs, checks SafeTensors concurrent reads and streaming, and exercises Parquet and Arrow boundaries. Push and pull-request CI run short batches. A daily job uses a fresh seed for longer runs. Linux CI exercises an ASan/UBSan JIT build and a free-threaded CPython interpreter. [Fuzz harness](https://github.com/ModelCloud/DataShoal/blob/main/tests/fuzz_codecs.py) · [CI workflow](https://github.com/ModelCloud/DataShoal/blob/main/.github/workflows/fuzz.yml)
 

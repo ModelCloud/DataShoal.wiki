@@ -4,7 +4,7 @@
 
 ## First use and cached builds
 
-The universal wheel and source distribution contain Python and C sources. Installing or importing DataShoal leaves the compiler idle. The first operation that needs a native codec triggers a local build under CPython. Parquet byte decoding, bit packing, Snappy decompression, Xet hashing, chunking and LZ4 decoding use that accelerator.
+The universal wheel and source distribution contain only the package Python and C sources; tests are not shipped. Installing or importing DataShoal leaves the compiler idle. The first operation that needs a native codec triggers a local build under CPython. Parquet byte decoding, bit packing, Snappy decompression, Xet hashing, chunking and LZ4 decoding use that accelerator.
 
 Install a C11 compiler and development headers matching the running interpreter; on Windows use MSVC in a configured developer environment. Set `CC` to select the compiler. Set `DATASHOAL_JIT_CACHE` to choose a private cache directory. The default is under `$XDG_CACHE_HOME/datashoal/jit` (normally `~/.cache/datashoal/jit`), or `LOCALAPPDATA` on Windows when set. The cache key includes sources, interpreter, ABI, architecture and compiler configuration. Concurrent first-use calls coordinate the build; later processes can load the completed artifact.
 
