@@ -83,4 +83,16 @@ with st.load("model.safetensors", limits=st.TensorLimits(max_materialized_bytes=
     weights = archive.read("scale")
 ```
 
+## Citation
+
+DataShoal’s checkpoint reader and writer implement the file format published by the SafeTensors contributors. [Upstream specification](https://github.com/safetensors/safetensors#format)
+
+```bibtex
+@misc{safetensors_format,
+  author = {{SafeTensors contributors}},
+  title  = {{SafeTensors}},
+  url    = {https://github.com/safetensors/safetensors}
+}
+```
+
 [Loading reference](Loading-Reference) · [Runtime and performance](Runtime-and-Performance)
