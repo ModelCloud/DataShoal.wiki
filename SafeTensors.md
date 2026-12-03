@@ -12,24 +12,24 @@ DataShoal can inspect, read and write a local SafeTensors file using Python and 
 from struct import pack, unpack
 from datashoal import SafeTensors as st
 
-weights = st.TensorData(wire_dtype="F32", wire_shape=(2,), wire_data=pack("<2f", 1.25, 2.5))
-st.save("model.safetensors", {"scale": weights}, wire_metadata={"source": "example"})
+weights = st.wire.TensorData(dtype="F32", shape=(2,), data=pack("<2f", 1.25, 2.5))
+st.save("model.safetensors", {"scale": weights}, metadata={"source": "example"})
 
 with st.load("model.safetensors") as archive:
-    print(archive.wire_metadata["source"])
-    print(archive.wire_tensors["scale"].wire_shape)
+    print(archive.wire.metadata["source"])
+    print(archive.wire.tensors["scale"].shape)
     print(unpack("<2f", archive.read("scale")))
 ```
 
-`st.TensorData(wire_dtype, wire_shape, wire_data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
+`st.wire.TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
 
 ## Serialize in memory
 
-Use `payload = st.dumps(tensors, wire_metadata={"format": "pt"})` to produce immutable checkpoint bytes. Use `with st.loads(payload) as archive:` to read those bytes with the same index validation and tensor operations as a file. Both accept `limits=`. The complete output of `dumps` must also fit the whole-tensor materialization budget.
+Use `payload = st.dumps(tensors, metadata={"format": "pt"})` to produce immutable checkpoint bytes. Use `with st.loads(payload) as archive:` to read those bytes with the same index validation and tensor operations as a file. Both accept `limits=`. The complete output of `dumps` must also fit the whole-tensor materialization budget.
 
 ## Read only the bytes you need
 
-`st.load(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `wire_dtype`, `wire_shape` and `wire_bytes`. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with st.load("org/model", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
+`st.load(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors. For example, `archive.wire.tensors["scale"].shape` counts the values declared in the header. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with st.load("org/model", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
 
 ```python
 import hashlib
@@ -39,7 +39,7 @@ with st.load("model.safetensors") as archive:
     digest = hashlib.sha256()
     for chunk in archive.chunks("scale", size=1024 * 1024):
         digest.update(chunk)
-    target = bytearray(archive.wire_tensors["scale"].wire_bytes)
+    target = bytearray(archive.wire.tensors["scale"].nbytes)
     archive.readinto("scale", target)
 ```
 
@@ -96,11 +96,11 @@ Inspect a local shard and stream a range of leading rows into a new archive. Thi
 ```python
 from datashoal import SafeTensors as st
 
-layout = st.wire_layout("model-00001.safetensors")
+layout = st.wire.layout("model-00001.safetensors")
 st.save("subset.safetensors", {"embedding": layout.select("embedding", rows=(16, 32))})
 ```
 
-Pass `durable=True` to flush and sync the output file before atomic replacement. For applications that stream payloads from several formats, `st.wire_encode_header(specs, wire_metadata=...)` builds a validated header from ordered `(name, dtype, shape, byte_count)` entries.
+Pass `durable=True` to flush and sync the output file before atomic replacement. For applications that stream payloads from several formats, `st.wire.encode_header(specs, metadata=...)` builds a validated header from ordered `(name, dtype, shape, byte_count)` entries.
 
 ## Indexed PyTorch reads
 
@@ -111,7 +111,7 @@ weights = st.index(["model-00001.safetensors", "model-00002.safetensors"])
 ref = weights["embedding"]
 rows = ref.read(rows=(16, 32))
 assert rows.dtype == ref.dtype
-print(ref.shape, ref.wire_shape, ref.wire_dtype)
+print(ref.shape, ref.wire.shape, ref.wire.dtype)
 for ref, value in st.read_tensors([weights["layer.weight"]], device="cpu", zero_copy=True):
     print(ref.name, value.shape)
 ```
@@ -120,9 +120,9 @@ The index reads shard headers and detects duplicate names. Compatible CPU tensor
 
 ## Wire shape, PyTorch shape, and byte size
 
-**Use `ref.wire_shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.read()`?”** Its unit is PyTorch elements. Use `ref.wire_bytes` for the payload length in bytes. All three are available before reading the payload.
+**Use `ref.wire.shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.read()`?”** Its unit is PyTorch elements. Use `ref.wire.nbytes` for the payload length in bytes. All three are available before reading the payload.
 
-| Header dtype (`wire_dtype`) | Header shape (`wire_shape`) | Shape returned by PyTorch (`shape`) | Payload bytes per row | Total (`wire_bytes`) |
+| Header dtype (`wire.dtype`) | Header shape (`wire.shape`) | Shape returned by PyTorch (`shape`) | Payload bytes per row | Total (`wire.nbytes`) |
 | --- | --- | --- | ---: | ---: |
 | F16 | (4, 8) | (4, 8) | 16 | 64 |
 | F4 | (4, 8) | (4, 4) | 4 | 16 |
@@ -131,21 +131,21 @@ Consider one row with eight F4 values. Each pair fits in one byte, so the encode
 
 ### Finding a tensor in the file
 
-`ref.wire_begin` is the absolute byte offset of the first payload byte; `ref.wire_end` is the exclusive end. Their difference is `ref.wire_bytes`. The JSON header expresses its `data_offsets` relative to `layout.wire_data_start`, the first payload byte after the header. For example, a tensor at header offsets [0, 16] occupies 16 bytes starting at `layout.wire_data_start`.
+`ref.wire.begin` is the absolute byte offset of the first payload byte; `ref.wire.end` is the exclusive end. Their difference is `ref.wire.nbytes`. The JSON header expresses its `data_offsets` relative to `layout.wire.data_start`, the first payload byte after the header. For example, a tensor at header offsets [0, 16] occupies 16 bytes starting at `layout.wire.data_start`.
 
 ```python
-layout = st.wire_layout(path)
-entry = layout.wire_header()[name]
+layout = st.wire.layout(path)
+entry = layout.wire.header()[name]
 ref = st.index(path)[name]
 start, stop = entry["data_offsets"]
-assert ref.wire_begin == layout.wire_data_start + start
-assert ref.wire_end == layout.wire_data_start + stop
-assert ref.wire_bytes == stop - start
+assert ref.wire.begin == layout.wire.data_start + start
+assert ref.wire.end == layout.wire.data_start + stop
+assert ref.wire.nbytes == stop - start
 ```
 
 ### Reading a slice
 
-`ref.read(rows=(start, stop))` uses the first axis of `ref.shape`, with an exclusive stop. In the matrix above, `rows=(0, 1)` reads one complete row of eight F4 values. For a **one-dimensional** F4 tensor with `wire_shape == (8,)`, PyTorch shape is `(4,)`. The same slice then reads one packed element containing two F4 values.
+`ref.read(rows=(start, stop))` uses the first axis of `ref.shape`, with an exclusive stop. In the matrix above, `rows=(0, 1)` reads one complete row of eight F4 values. For a **one-dimensional** F4 tensor with `wire.shape == (8,)`, PyTorch shape is `(4,)`. The same slice then reads one packed element containing two F4 values.
 
 This example requires PyTorch with the packed F4 dtype.
 
@@ -156,11 +156,11 @@ from datashoal import SafeTensors as st
 
 with TemporaryDirectory() as directory:
     path = Path(directory) / "example.safetensors"
-    st.save(path, {"weights": st.TensorData("F4", (4, 8), bytes(16))})
+    st.save(path, {"weights": st.wire.TensorData("F4", (4, 8), bytes(16))})
     ref = st.index(path)["weights"]
-    assert ref.wire_shape == (4, 8)
+    assert ref.wire.shape == (4, 8)
     assert ref.shape == ref.read().shape == (4, 4)
-    assert ref.wire_bytes == 16
+    assert ref.wire.nbytes == 16
     assert ref.read(rows=(0, 1)).shape == (1, 4)
 ```
 

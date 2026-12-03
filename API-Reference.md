@@ -121,30 +121,30 @@ Use st for raw bytes, memory archives, and local shard layouts. PyTorch is optio
 
 | Signature | Usage and result |
 | --- | --- |
-| `st.TensorData(wire_dtype, wire_shape, wire_data)` | `st.TensorData("U8", (2,), b"ab")` describes a contiguous little-endian payload by dtype, shape and data. |
+| `st.wire.TensorData(dtype, shape, data)` | `st.wire.TensorData("U8", (2,), b"ab")` describes a contiguous little-endian payload by dtype, shape and data. |
 | `st.TensorLimits(max_header_bytes=16777216, max_tensors=65536, max_rank=32, max_metadata_entries=4096, max_materialized_bytes=1073741824, max_chunk_bytes=67108864, max_file_bytes=1099511627776)` | `st.TensorLimits(max_materialized_bytes=4096)` bounds archive operations. All seven budgets take integer values; byte budgets use bytes. |
 | `st.load(source, *, file=None, revision=None, download=False, token=None, provider='hf', limits=None)` | `with st.load(path) as a: ...` opens one validated shard. Use file= for a repository shard. |
-| `st.save(path, tensors, *, wire_metadata=None, limits=DEFAULT, durable=False)` | `st.save(path, {"x": tensor}, wire_metadata={"format": "pt"})` publishes atomically. durable=True syncs the file before replacement. |
-| `st.dumps(tensors, *, wire_metadata=None, limits=DEFAULT)` | `blob = st.dumps({"x": tensor})` produces owned archive bytes. |
+| `st.save(path, tensors, *, metadata=None, limits=DEFAULT, durable=False)` | `st.save(path, {"x": tensor}, metadata={"format": "pt"})` publishes atomically. durable=True syncs the file before replacement. |
+| `st.dumps(tensors, *, metadata=None, limits=DEFAULT)` | `blob = st.dumps({"x": tensor})` produces owned archive bytes. |
 | `st.loads(data, *, limits=DEFAULT)` | `with st.loads(blob) as a: ...` opens immutable archive bytes. |
-| `st.wire_layout(path, *, limits=DEFAULT)` | `layout = st.wire_layout(path)` returns a cached, validated on-disk layout. |
-| `st.wire_encode_header(specs, *, wire_metadata=None, limits=DEFAULT)` | `header, n = st.wire_encode_header([("x", "U8", (2,), 2)])` returns padded JSON header bytes and total payload size. Prefix the header with its length as an eight-byte little-endian integer when streaming a file. |
+| `st.wire.layout(path, *, limits=DEFAULT)` | `layout = st.wire.layout(path)` returns a cached, validated on-disk layout. |
+| `st.wire.encode_header(specs, *, metadata=None, limits=DEFAULT)` | `header, n = st.wire.encode_header([("x", "U8", (2,), 2)])` returns padded JSON header bytes and total payload size. Prefix the header with its length as an eight-byte little-endian integer when streaming a file. |
 
 | Signature | Usage and result |
 | --- | --- |
 | `archive.read(name)` | `archive.read("x")` returns owned bytes subject to max_materialized_bytes. |
-| `archive.readinto(name, buffer)` | `archive.readinto("x", bytearray(archive.wire_tensors["x"].wire_bytes))` fills a writable contiguous buffer exactly and returns the byte count. |
+| `archive.readinto(name, buffer)` | `archive.readinto("x", bytearray(archive.wire.tensors["x"].nbytes))` fills a writable contiguous buffer exactly and returns the byte count. |
 | `archive.chunks(name, size=None)` | `list(archive.chunks("x", size=1024))` yields independent bytes for one tensor. |
 | `archive.close()` | `archive.close()` releases the archive; context exit handles this automatically. |
 
-The archive exposes `wire_metadata` (read-only strings), `wire_has_metadata`, `wire_data_start` (absolute byte offset) and `wire_tensors` (name to TensorInfo with wire_dtype, wire_shape and wire_bytes). With PyTorch installed, `archive.torch(name, *, device="cpu")` returns an independently writable tensor.
+The archive exposes `wire.metadata` (a read-only string mapping, or None when absent), `wire.has_metadata`, `wire.data_start` (absolute byte offset) and `wire.tensors` (name to WireTensor with dtype, shape, begin, end and nbytes). With PyTorch installed, `archive.torch(name, *, device="cpu")` returns an independently writable tensor.
 
 | Signature | Usage and result |
 | --- | --- |
 | `layout.select(name, *, rows=None)` | `st.save(dest, {"part": layout.select("x", rows=(0, 1))})` copies selected leading rows without decoding them. |
-| `layout.wire_header()` | `layout.wire_header()` returns a detached wire header with relative offsets. |
+| `layout.wire.header()` | `layout.wire.header()` returns a detached wire header with relative offsets. |
 
-TensorLayout exposes path, wire_data_start, wire_tensors, wire_metadata and identity. Each wire_tensors entry holds (wire_dtype, wire_shape, absolute wire_begin, absolute wire_end). A selected StoredTensor carries path, name, wire_dtype, wire_shape, wire_begin, wire_end and source identity. Keep indexed shards immutable while in use. Invalid or changed indexed shards can raise `datashoal.tensor_layout.UnsafeCheckpointError`, a ValueError subclass.
+TensorLayout exposes path, wire.data_start, wire.tensors, wire.metadata and identity. Each wire.tensors entry holds a WireTensor with dtype, shape, absolute begin and exclusive end. A selected StoredTensor carries path, name, wire and source identity. Keep indexed shards immutable while in use. Invalid or changed indexed shards can raise `datashoal.tensor_layout.UnsafeCheckpointError`, a ValueError subclass.
 
 ## Indexed PyTorch checkpoints
 
@@ -160,11 +160,11 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.supports_dtype(dtype)` | `tr.supports_dtype(torch.float32)` tests writer support for a torch.dtype. |
 | `tr.mapped_bytes(path)` | `tr.mapped_bytes(path)` reports bytes mapped into this Linux process or -1 if unavailable. |
 | `tr.CheckpointIndex(files, *, limits=DEFAULT)` | `tr.CheckpointIndex([path])` is the constructor exposed through st.index. files lists shard paths and refs maps names to TensorRef objects. |
-| `tr.TensorRef.wire_begin` | Absolute file offset of the first payload byte. |
-| `tr.TensorRef.wire_end` | Exclusive absolute end offset. [Header-relative versus absolute offsets](SafeTensors#finding-a-tensor-in-the-file) |
-| `tr.TensorRef.wire_bytes` | Byte length of this tensor’s checkpoint payload, equal to `ref.wire_end - ref.wire_begin`. |
-| `tr.TensorRef.wire_dtype` | SafeTensors dtype code from the header, e.g. `"F4"`. |
-| `tr.TensorRef.wire_shape` | Value counts along each axis in the file header. Use ref.wire_bytes for the byte count. [Worked F16 and F4 examples](SafeTensors#wire-shape-pytorch-shape-and-byte-size) |
+| `tr.TensorRef.wire.begin` | Absolute file offset of the first payload byte. |
+| `tr.TensorRef.wire.end` | Exclusive absolute end offset. [Header-relative versus absolute offsets](SafeTensors#finding-a-tensor-in-the-file) |
+| `tr.TensorRef.wire.nbytes` | Byte length of this tensor’s checkpoint payload, equal to `ref.wire.end - ref.wire.begin`. |
+| `tr.TensorRef.wire.dtype` | SafeTensors dtype code from the header, e.g. `"F4"`. |
+| `tr.TensorRef.wire.shape` | Value counts along each axis in the file header. Use ref.wire.nbytes for the byte count. [Worked F16 and F4 examples](SafeTensors#wire-shape-pytorch-shape-and-byte-size) |
 | `tr.TensorRef.read(*, rows=None, device='cpu', limits=DEFAULT)` | `idx["x"].read(rows=(0, 1))` reads a leading-dimension range on the requested device. Use indexed references so shard identity is verified. |
 | `tr.TensorRef.dtype` | `idx["x"].dtype` returns the corresponding runtime dtype or raises for unsupported types. |
 | `tr.TensorRef.shape` | `idx["x"].shape` equals the dimensions of a full `idx["x"].read()` in PyTorch elements. [Packed shapes and slicing](SafeTensors#reading-a-slice) |
@@ -177,7 +177,7 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.SafetensorsHandle.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
 | `tr.SafetensorsHandle.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, and s[0:2] reads leading rows. General indexing materializes the tensor before indexing. |
 
-TensorRef fields are name, path, wire_dtype, wire_shape, wire_begin, wire_end, identity and limits. Its wire_bytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
+TensorRef fields are name, path, wire, identity and limits. Its wire.nbytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
 
 ## Module-level helpers and record types
 
@@ -185,12 +185,13 @@ These names are available from their defining modules. Use the factory shown to 
 
 | Module symbol | Usage and result |
 | --- | --- |
-| `datashoal.safetensors.TensorInfo(wire_dtype, wire_shape, wire_bytes)` | Inspect `archive.wire_tensors[name]` for the wire type, logical dimensions and payload length. |
-| `datashoal.tensor_layout.wire_layout(path, *, limits=DEFAULT)` | The implementation exposed as `st.wire_layout(path)`. |
-| `datashoal.tensor_layout.TensorLayout(path, wire_data_start, wire_tensors, wire_metadata, identity)` | Obtain from `st.wire_layout(path)` and use its select and wire_header methods. |
-| `datashoal.tensor_layout.StoredTensor(path, name, wire_dtype, wire_shape, wire_begin, wire_end, identity)` | Obtain from `layout.select(name)` and pass as a value to st.save or st.dumps. |
+| `st.wire.WireHeader(data_start, tensors, metadata)` | Obtain from `archive.wire` or `layout.wire`. Its header() method returns a detached dictionary with standard file-format keys. |
+| `st.wire.WireTensor(dtype, shape, begin, end)` | Inspect `archive.wire.tensors[name]` for the wire type, logical dimensions and payload length. |
+| `datashoal.wire.layout(path, *, limits=DEFAULT)` | The implementation exposed as `st.wire.layout(path)`. |
+| `datashoal.tensor_layout.TensorLayout(path, wire, identity)` | Obtain from `st.wire.layout(path)` and use its select and wire.header methods. |
+| `datashoal.tensor_layout.StoredTensor(path, name, wire, identity)` | Obtain from `layout.select(name)` and pass as a value to st.save or st.dumps. |
 | `datashoal.tensor_layout.file_identity(stat)` | `file_identity(os.stat(path))` produces the device, inode, size, mtime_ns and ctime_ns tuple checked when reopening a shard. |
-| `tr.TensorRef(name, path, wire_dtype, wire_shape, wire_begin, wire_end, identity, limits=DEFAULT)` | Obtain from `st.index(path)[name]`. The limits accompany the reference when materializing a copy. |
+| `tr.TensorRef(name, path, wire, identity, limits=DEFAULT)` | Obtain from `st.index(path)[name]`. The limits accompany the reference when materializing a copy. |
 | `tr.map_file_window(fd, length, *, offset, access)` | Maps an aligned local-file byte range with the requested mmap access mode. Use read_tensors to manage tensor ownership and enforce limits. |
 | `datashoal.parquet.Node(name, repetition, physical, annotation, children=(), width=0)` | Internal decoded Parquet schema record. Applications provide the schema mapping to write_parquet. |
 | `datashoal.dataset.Row` | Type alias for a dictionary from field names to Python values. |
@@ -217,8 +218,8 @@ with TemporaryDirectory() as directory:
     assert [v for page in ds.read_parquet_buffers(shard, "id") for v in page] == [1, 2]
 
     path = base / "weights.safetensors"
-    st.save(path, {"x": st.TensorData("U8", (2,), b"ab")})
-    selected = st.wire_layout(path).select("x", rows=(1, 2))
+    st.save(path, {"x": st.wire.TensorData("U8", (2,), b"ab")})
+    selected = st.wire.layout(path).select("x", rows=(1, 2))
     with st.loads(st.dumps({"last": selected})) as archive:
         assert archive.read("last") == b"b"
 ```
