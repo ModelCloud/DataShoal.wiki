@@ -18,7 +18,7 @@ st.save("model.safetensors", {"scale": weights}, metadata={"source": "example"})
 with st.load("model.safetensors") as archive:
     print(archive.wire.metadata["source"])
     print(archive.wire.tensors["scale"].shape)
-    print(unpack("<2f", archive.load("scale")))
+    print(unpack("<2f", archive.read("scale")))
 ```
 
 `st.wire.TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
@@ -43,7 +43,7 @@ with st.load("model.safetensors") as archive:
     archive.readinto("scale", target)
 ```
 
-`load(name)` returns owned bytes. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `st.TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
+`read(name)` returns owned bytes, like a file read. Low-level byte access keeps file-style names: `read`, `readinto` and `chunks`. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `st.TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
 
 Large owned reads on POSIX use a just-in-time compiled CPython routine that fills the final buffer in bounded positional reads and releases the GIL during I/O. Short reads to bytes use CPython's positional read directly. A portable fallback fills a buffer through the file object. No operation maps the whole checkpoint. Independent reads can share one archive. Closing prevents new operations, while in-flight reads retain their original file descriptor.
 
@@ -86,7 +86,7 @@ Stream a multi-gigabyte weight with `archive.chunks(name)` or fill an existing a
 from datashoal import SafeTensors as st
 
 with st.load("model.safetensors", limits=st.TensorLimits(max_materialized_bytes=2 << 30)) as archive:
-    weights = archive.load("scale")
+    weights = archive.read("scale")
 ```
 
 ## Select rows and repartition shards

@@ -128,7 +128,7 @@ Use st for raw bytes, memory archives, and local shard layouts. PyTorch is optio
 
 | Signature | Usage and result |
 | --- | --- |
-| `archive.load(name)` | `archive.load("x")` returns owned bytes subject to max_materialized_bytes. |
+| `archive.read(name)` | `archive.read("x")` returns owned bytes subject to max_materialized_bytes. |
 | `archive.readinto(name, buffer)` | `archive.readinto("x", bytearray(archive.wire.tensors["x"].nbytes))` fills a writable contiguous buffer exactly and returns the byte count. |
 | `archive.chunks(name, size=None)` | `list(archive.chunks("x", size=1024))` yields independent bytes for one tensor. |
 | `archive.close()` | `archive.close()` releases the archive; context exit handles this automatically. |
@@ -214,5 +214,5 @@ with TemporaryDirectory() as directory:
     st.save(path, {"x": st.wire.TensorData("U8", (2,), b"ab")})
     selected = st.wire.layout(path).select("x", rows=(1, 2))
     with st.loads(st.dumps({"last": selected})) as archive:
-        assert archive.load("last") == b"b"
+        assert archive.read("last") == b"b"
 ```
