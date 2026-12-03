@@ -8,28 +8,28 @@ DataShoal can inspect, read and write a local SafeTensors file using Python and 
 
 ```python
 from struct import pack, unpack
-from datashoal import TensorData, load, write_safetensors
+from datashoal import SafeTensors as st
 
-weights = TensorData("F32", (2,), pack("<2f", 1.25, 2.5))
-write_safetensors("model.safetensors", {"scale": weights}, metadata={"source": "example"})
+weights = st.TensorData("F32", (2,), pack("<2f", 1.25, 2.5))
+st.save("model.safetensors", {"scale": weights}, metadata={"source": "example"})
 
-with load("model.safetensors", type="safetensors") as archive:
+with st.load("model.safetensors") as archive:
     print(archive.metadata["source"])
     print(archive.tensors["scale"].shape)
     print(unpack("<2f", archive.read("scale")))
 ```
 
-`TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
+`st.TensorData(dtype, shape, data)` takes a wire dtype, a shape, and a contiguous buffer already encoded in little-endian order. The shape `()` denotes a scalar. A dimension of zero produces an empty payload. Metadata keys and values are strings. Writes atomically replace the destination once complete. Synchronize writes to mutable input buffers or tensors during serialization.
 
 ## Read only the bytes you need
 
-`load(path, type="safetensors")` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `dtype`, `shape` and `nbytes`. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with load("org/model", type="safetensors", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
+`st.load(path)` validates the complete index before exposing metadata or payloads. The index contains a read-only mapping of tensor names to immutable descriptors with `dtype`, `shape` and `nbytes`. Payloads stay on disk until requested. Pass a local shard path directly. For a cached model repository, use `with st.load("org/model", file="model.safetensors") as archive:`. Pass `download=True` to permit fetching that shard.
 
 ```python
 import hashlib
-from datashoal import load
+from datashoal import SafeTensors as st
 
-with load("model.safetensors", type="safetensors") as archive:
+with st.load("model.safetensors") as archive:
     digest = hashlib.sha256()
     for chunk in archive.chunks("scale", size=1024 * 1024):
         digest.update(chunk)
@@ -37,7 +37,7 @@ with load("model.safetensors", type="safetensors") as archive:
     archive.readinto("scale", target)
 ```
 
-`read(name)` returns owned bytes. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
+`read(name)` returns owned bytes. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `st.TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
 
 Large owned reads on POSIX use a just-in-time compiled CPython routine that fills the final buffer in bounded positional reads and releases the GIL during I/O. Short reads to bytes use CPython's positional read directly. A portable fallback fills a buffer through the file object. No operation maps the whole checkpoint. Independent reads can share one archive. Closing prevents new operations, while in-flight reads retain their original file descriptor.
 
@@ -45,10 +45,10 @@ Large owned reads on POSIX use a just-in-time compiled CPython routine that fill
 
 ```python
 import torch
-from datashoal import load, write_safetensors
+from datashoal import SafeTensors as st
 
-write_safetensors("model.safetensors", {"scale": torch.tensor([1.25, 2.5])})
-with load("model.safetensors", type="safetensors") as archive:
+st.save("model.safetensors", {"scale": torch.tensor([1.25, 2.5])})
+with st.load("model.safetensors") as archive:
     scale = archive.torch("scale")  # Writable CPU tensor with its own storage.
 ```
 
@@ -62,7 +62,7 @@ The reader checks UTF-8 JSON, duplicate keys, nesting, dimensions, exact tensor 
 
 ## Resource budgets
 
-Both `load(path, type="safetensors", limits=...)` and `write_safetensors(path, tensors, limits=...)` accept an immutable `TensorLimits`. The defaults apply per archive.
+Both `st.load(path, limits=...)` and `st.save(path, tensors, limits=...)` accept an immutable `st.TensorLimits`. The defaults apply per archive.
 
 | Limit | Default | Applies to |
 | --- | ---: | --- |
@@ -77,9 +77,9 @@ Both `load(path, type="safetensors", limits=...)` and `write_safetensors(path, t
 Stream a multi-gigabyte weight with `archive.chunks(name)` or fill an existing allocation with `archive.readinto(name, buffer)`. For a trusted weight that must be materialized, choose a budget that fits available memory.
 
 ```python
-from datashoal import TensorLimits, load
+from datashoal import SafeTensors as st
 
-with load("model.safetensors", type="safetensors", limits=TensorLimits(max_materialized_bytes=2 << 30)) as archive:
+with st.load("model.safetensors", limits=st.TensorLimits(max_materialized_bytes=2 << 30)) as archive:
     weights = archive.read("scale")
 ```
 
