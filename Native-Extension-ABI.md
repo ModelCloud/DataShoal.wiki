@@ -4,7 +4,7 @@
 
 DataShoal 0.1.0 ships C sources. The running CPython builds a local extension with its own headers and extension suffix. The binary entry point is `PyInit__native(void)`, which initializes a Python module. DataShoal publishes no linkable C SDK, capsule, stable `abi3` binary, or tensor-pointer ownership interface. Applications use the [Python API](API-Reference). The tables below inventory the private Python-callable methods in that extension for maintainers diagnosing a codec or build.
 
-The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/b3eb96a/src/datashoal/native/codec.c)
+The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/b033964/src/datashoal/native/codec.c)
 
 All arguments below are positional. Byte counts and offsets use bytes. Callers supply validated sizes from the enclosing format. Returned Python objects follow Python ownership rules.
 
@@ -12,7 +12,7 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 
 | Method | Use and result |
 | --- | --- |
-| `fields(data)` | Parse compact Thrift fields from a buffer. Returns the field mapping and number of bytes consumed. |
+| `compact_fields(data)` | Parse compact Thrift fields from a buffer. Returns the field mapping and number of bytes consumed. |
 | `pack_arrays(values, text)` | Encode text strings or byte strings as length-prefixed Parquet BYTE_ARRAY payloads. |
 | `byte_arrays(data, count, text)` | Decode that many values, validating UTF-8 for text. |
 | `unpack_bits(data, width, count)` | Decode packed integer values using width bits per value. |
@@ -31,8 +31,8 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 
 | Method | Use and result |
 | --- | --- |
-| `keyed(data, key)` | Compute a 32-byte keyed BLAKE3 digest using a 32-byte key. |
-| `boundary(data, start)` | Find the next Xet content-defined chunk boundary and return the absolute end offset. |
+| `blake3_keyed(data, key)` | Compute a 32-byte keyed BLAKE3 digest using a 32-byte key. |
+| `chunk_boundary(data, start)` | Find the next Xet content-defined chunk boundary and return the absolute end offset. |
 | `lz4(frame, expected)` | Decode a supported LZ4 frame into exactly the expected byte count. |
 | `tensor_header_limits(data, tensors, rank, metadata)` | Preflight raw JSON header bytes against structural budgets. Returns None on success. Full archive validation follows in the Python layer. |
 | `tensor_read(fd, start, size, writable, chunk=8388608, limit=1073741824)` | POSIX only. Read a checked regular-file range into owned bytes or a bytearray when writable is true. The caller owns the descriptor. |
@@ -48,6 +48,6 @@ codec = native()
 if codec is not None:
     payload = codec.pack_arrays(("shoal", "海"), True)
     assert list(codec.byte_arrays(payload, 2, True)) == ["shoal", "海"]
-    assert len(codec.keyed(b"sample", bytes(32))) == 32
+    assert len(codec.blake3_keyed(b"sample", bytes(32))) == 32
     assert codec.tensor_header_limits(b"{}", 1, 1, 1) is None
 ```

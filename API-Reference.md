@@ -160,9 +160,11 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.supports_dtype(dtype)` | `tr.supports_dtype(torch.float32)` tests writer support for a torch.dtype. |
 | `tr.mapped_bytes(path)` | `tr.mapped_bytes(path)` reports bytes mapped into this Linux process or -1 if unavailable. |
 | `tr.CheckpointIndex(files, *, limits=DEFAULT)` | `tr.CheckpointIndex([path])` is the constructor exposed through st.index. files lists shard paths and refs maps names to TensorRef objects. |
+| `tr.TensorRef.wire_dtype` | SafeTensors dtype code from the header, e.g. `"F4"`. |
+| `tr.TensorRef.wire_shape` | Unpacked shape from the header. An F4 weight with logical shape (4, 8) has PyTorch shape (4, 4). |
 | `tr.TensorRef.read(*, rows=None, device='cpu', limits=DEFAULT)` | `idx["x"].read(rows=(0, 1))` reads a leading-dimension range on the requested device. Use indexed references so shard identity is verified. |
-| `tr.TensorRef.torch_dtype()` | `idx["x"].torch_dtype()` returns the corresponding runtime dtype or raises for unsupported types. |
-| `tr.TensorRef.torch_shape()` | `idx["x"].torch_shape()` returns the storage shape, accounting for packed elements. |
+| `tr.TensorRef.dtype` | `idx["x"].dtype` returns the corresponding runtime dtype or raises for unsupported types. |
+| `tr.TensorRef.shape` | `idx["x"].shape` returns the storage shape, accounting for packed elements. |
 | `tr.read_one(ref, device='cpu', *, rows=None, limits=DEFAULT)` | `tr.read_one(idx["x"], rows=(0, 1))` reads a single reference. |
 | `tr.read_tensors(refs, *, device='cpu', dtype=None, granularity='module', zero_copy=True, window_bytes=268435456, limits=DEFAULT)` | Same callable as st.read_tensors. Use zero_copy=False to request owning tensor copies. |
 | `tr.safe_open(path, framework='pt', device='cpu')` | `with tr.safe_open(path) as h: ...` opens a targeted PyTorch compatibility handle. |
@@ -172,7 +174,7 @@ Install PyTorch to enable both st operations below and `from datashoal import to
 | `tr.SafetensorsHandle.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
 | `tr.SafetensorsHandle.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, and s[0:2] reads leading rows. General indexing materializes the tensor before indexing. |
 
-TensorRef fields are name, path, dtype, shape, begin, end, identity and limits. Its nbytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
+TensorRef fields are name, path, wire_dtype, wire_shape, begin, end, identity and limits. Its nbytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
 
 ## Module-level helpers and record types
 
@@ -185,7 +187,7 @@ These names are available from their defining modules. Use the factory shown to 
 | `datashoal.tensor_layout.TensorLayout(path, data_start, tensors, metadata, identity)` | Obtain from `st.layout(path)` and use its select and header methods. |
 | `datashoal.tensor_layout.StoredTensor(path, name, dtype, shape, begin, end, identity)` | Obtain from `layout.select(name)` and pass as a value to st.save or st.dumps. |
 | `datashoal.tensor_layout.file_identity(stat)` | `file_identity(os.stat(path))` produces the device, inode, size, mtime_ns and ctime_ns tuple checked when reopening a shard. |
-| `tr.TensorRef(name, path, dtype, shape, begin, end, identity, limits=DEFAULT)` | Obtain from `st.index(path)[name]`. The limits accompany the reference when materializing a copy. |
+| `tr.TensorRef(name, path, wire_dtype, wire_shape, begin, end, identity, limits=DEFAULT)` | Obtain from `st.index(path)[name]`. The limits accompany the reference when materializing a copy. |
 | `tr.map_file_window(fd, length, *, offset, access)` | Maps an aligned local-file byte range with the requested mmap access mode. Use read_tensors to manage tensor ownership and enforce limits. |
 | `datashoal.parquet.Node(name, repetition, physical, annotation, children=(), width=0)` | Internal decoded Parquet schema record. Applications provide the schema mapping to write_parquet. |
 | `datashoal.dataset.Row` | Type alias for a dictionary from field names to Python values. |

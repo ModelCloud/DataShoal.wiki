@@ -108,10 +108,15 @@ Pass `durable=True` to flush and sync the output file before atomic replacement.
 from datashoal import SafeTensors as st
 
 weights = st.index(["model-00001.safetensors", "model-00002.safetensors"])
-rows = weights["embedding"].read(rows=(16, 32))
+ref = weights["embedding"]
+rows = ref.read(rows=(16, 32))
+assert rows.dtype == ref.dtype
+print(ref.shape, ref.wire_shape, ref.wire_dtype)
 for ref, value in st.read_tensors([weights["layer.weight"]], device="cpu", zero_copy=True):
     print(ref.name, value.shape)
 ```
+
+For F16 and other unpacked types, `ref.shape == ref.wire_shape`. For F4, a header shape of (4, 8) counts 32 four-bit values. PyTorch stores two in each one-byte element, so `ref.shape` is (4, 4). Both describe the same 16 bytes.
 
 The index reads shard headers and detects duplicate names. Compatible CPU tensors can share a private mapping of adjacent selected weights. Changes to those tensors stay private, and the mapping lives as long as its last view. Keep source files immutable while tensors reference them. Oversized weights are copied in segments. `window_bytes` bounds each mapping (256 MiB by default), and `TensorLimits.max_materialized_bytes` bounds individual copies. Pass device or dtype callbacks to choose placement and casting per tensor.
 
