@@ -14,6 +14,7 @@ DataShoal is a lightweight data ingestion and processing library for LLM modelin
 | Choose between a path, a row stream and an in-memory result | [Loading reference](Loading-Reference) |
 | Prepare text, chat or token IDs for calibration | [Datasets and calibration](Datasets-and-Calibration) |
 | Render source or plain text with the native template subset | [Native templates](API-Reference#native-templates) |
+| Inspect checkpoint chat template syntax | [Chat template syntax](API-Reference#chat-template-syntax) |
 | Project Parquet columns, read numeric buffers or open saved Arrow shards | [Parquet and Arrow IPC](Parquet-and-Arrow-IPC) |
 | Inspect, stream or write checkpoint weights | [SafeTensors](SafeTensors) |
 | Download a checkpoint once and reuse it offline | [Hugging Face Hub and caches](Hub-and-Caches) |

@@ -9,6 +9,7 @@ DataShoal 0.1.0. Examples use local files unless they name a provider. In signat
 - [Loading and cache policy](#loading-and-cache-policy)
 - [Hub files and Xet uploads](#hub-files-and-xet-uploads)
 - [Native templates](#native-templates)
+- [Chat template syntax](#chat-template-syntax)
 - [Dataset streams](#dataset-streams)
 - [Parquet and Arrow](#parquet-and-arrow)
 - [HF dataset compatibility](#hf-dataset-compatibility)
@@ -39,6 +40,21 @@ Uploads require an existing repository and a write token. [Feature guide](Xet-an
 | Signature | Usage and result |
 | --- | --- |
 | `datashoal.xet.reconstruct(repo, kind, commit, filename, size, file_id, token)` | Low-level iterator over reconstructed bytes for one HF file. Supply repo type, pinned commit, repository filename, verified size and 64-hex Xet file ID from Hub metadata. Applications normally use load to validate and publish the file. |
+
+## Chat template syntax
+
+`from datashoal.chat_templates import parse_chat_template` exposes parse-only inspection for model chat templates. The function returns a `ChatNode` tree with immutable `kind`, `value`, and `children` fields.
+
+```python
+from datashoal.chat_templates import parse_chat_template
+
+parsed = parse_chat_template("{% generation %}{{ message.content }}{% endgeneration %}")
+assert parsed.children[0].kind == "generation"
+```
+
+The parser recognizes the supported template expressions and blocks, including comparisons, indexing, filters, assignments, macros, and generation markers. It reports external references as syntax nodes. It never executes, renders, or reads another template. Consumers define and apply their own acceptance policy.
+
+It accepts an exact `str` with up to 1 MiB of UTF-8, 32,768 source segments, 65,536 expression tokens, and bounded bracket, expression, and block depth. Invalid or unsupported syntax raises `ValueError`. The C11 and Python scanners feed the same grammar and produce identical trees.
 
 ## Native templates
 

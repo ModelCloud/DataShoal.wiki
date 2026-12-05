@@ -54,6 +54,7 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 | --- | --- |
 | `template_compile(source)` | Compile an exact `str` into a private program capsule. Source, node count, identifiers, and nesting are bounded. |
 | `template_render(program, context)` | Render a capsule against a plain dictionary and return an owned Unicode string. The renderer validates and snapshots data, and bounds allocation, work, and output. |
+| `chat_template_segments(source)` | Scan an exact byte string of up to 1 MiB and return bounded `(kind, start, end)` triples for text and tag boundaries. The public syntax parser validates UTF-8 and builds the tree. |
 
 The supported syntax and limits are documented in the [template API](API-Reference#native-templates).
 
