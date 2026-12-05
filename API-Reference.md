@@ -8,6 +8,7 @@ DataShoal 0.1.0. Examples use local files unless they name a provider. In signat
 
 - [Loading and cache policy](#loading-and-cache-policy)
 - [Hub files and Xet uploads](#hub-files-and-xet-uploads)
+- [Native templates](#native-templates)
 - [Dataset streams](#dataset-streams)
 - [Parquet and Arrow](#parquet-and-arrow)
 - [HF dataset compatibility](#hf-dataset-compatibility)
@@ -38,6 +39,27 @@ Uploads require an existing repository and a write token. [Feature guide](Xet-an
 | Signature | Usage and result |
 | --- | --- |
 | `datashoal.xet.reconstruct(repo, kind, commit, filename, size, file_id, token)` | Low-level iterator over reconstructed bytes for one HF file. Supply repo type, pinned commit, repository filename, verified size and 64-hex Xet file ID from Hub metadata. Applications normally use load to validate and publish the file. |
+
+## Native templates
+
+`from datashoal.templates import Template` exposes the native C11 subset of Jinja2 for data-only source and plain-text generation.
+
+| API | Behaviour |
+| --- | --- |
+| `Template(source: str)` | Compile up to 1 MiB of UTF-8 template text using the local JIT extension. Bad or unsupported syntax raises `ValueError`. |
+| `template.render(**data) -> str` | Render with plain string-key dictionaries, lists, tuples, strings, signed 64-bit integers, floats, booleans, and `None`. Missing names raise `KeyError`. Unsupported values raise `TypeError` or a limit error. A compiled instance supports concurrent renders. Coordinate changes to caller-owned mutable containers. |
+| `datashoal.templates.renderer_fingerprint() -> str` | Hex SHA-256 of the renderer sources for invalidating generated artifacts. |
+
+The grammar supports `{{ path }}`, dotted dictionary lookup, `if` with optional `not`, `for name in path` over lists and tuples, `else`, comments, and ASCII whitespace trimming with `-`. Loop attributes are `index`, `index0`, `first`, `last`, and `length`. The engine supports ASCII identifiers up to 128 bytes and Unicode literal text and values. It emits scalar text verbatim. Extension tags, arithmetic, filters, macros, calls, object attributes, and file loading are outside this subset. Keep templates under caller control and validate inserted values for the intended destination.
+
+The fixed limits include 32,768 tags, 64 levels of nesting or lookup segments, 262,144 context entries, 16 MiB each for cumulative context text and dictionary storage, 1,048,576 render steps, and 16 MiB of output. Bounds errors stop the operation before it returns output.
+
+```python
+from datashoal.templates import Template
+
+template = Template("{% for item in items %}{{ item.name }}{% if not loop.last %}, {% endif %}{% endfor %}")
+assert template.render(items=[{"name": "pack"}, {"name": "unpack"}]) == "pack, unpack"
+```
 
 ## Dataset streams
 

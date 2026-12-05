@@ -6,6 +6,7 @@
 
 - [Installation and quickstart](Installation-and-Quickstart)
 - [Python API reference](API-Reference)
+- [Native templates](API-Reference#native-templates)
 - [Native extension ABI](Native-Extension-ABI)
 - [Loading reference](Loading-Reference)
 

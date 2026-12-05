@@ -8,7 +8,7 @@ The universal wheel and source distribution contain only the package Python and 
 
 Install a C11 compiler and development headers matching the running interpreter; on Windows use MSVC in a configured developer environment. Set `CC` to select the compiler. Set `DATASHOAL_JIT_CACHE` to choose a private cache directory. The default is under `$XDG_CACHE_HOME/datashoal/jit` (normally `~/.cache/datashoal/jit`), or `LOCALAPPDATA` on Windows when set. The cache key includes sources, interpreter, ABI, architecture and compiler configuration. Concurrent first-use calls coordinate the build; later processes can load the completed artifact.
 
-If compilation or loading fails, LogBar warns once per process and DataShoal uses the Python codecs. After fixing the reported issue, start a new Python process to retry.
+If compilation or loading fails, DataShoal logs a warning once per process and uses the Python codecs. Native template calls raise an error. After fixing the reported issue, start a new Python process to retry.
 
 ## Threads and memory
 
@@ -43,6 +43,30 @@ with pq.ParquetFile("llm.parquet") as source:
 ```
 
 Run `python benchmarks/read_modes.py large.parquet --runs 9`. Decode speed depends on page layout, compression, projection and output type. [Comparison harness](https://github.com/ModelCloud/DataShoal/blob/main/benchmarks/read_modes.py)
+
+### Source size and speed comparison
+
+The README's size-and-speed table uses a Linux arm64 NVIDIA GB10 host with CPython 3.12.14. Run the local Parquet and SafeTensors benchmarks with the reference versions below. First-use compilation and prepared-cache creation stay outside the timer. The benchmark scripts verify equivalent output.
+
+```sh
+python -m pip install . 'pyarrow==26.0.1' 'datasets==5.2.0' 'numpy==2.5.5' 'safetensors==0.8.0' 'jinja2==3.1.6'
+curl -fL https://huggingface.co/datasets/neuralmagic/calibration/resolve/fb6bc2f8c66543876fb31613f5872b9030220e15/llm.parquet -o llm.parquet
+PYTHONPATH=. python benchmarks/parquet.py llm.parquet --runs 11
+PYTHONPATH=. python benchmarks/tensors.py --mib 64 --runs 11
+PYTHONPATH=. python benchmarks/templates.py
+```
+
+Count nonblank physical source lines in the package roots below. Include Python, Cython, C, C++, and Rust sources and headers. Exclude test and benchmark files and directories, `thirdparty`, `third_party`, and `vendored` directories, and binaries.
+
+| Source distribution | Counted roots |
+| --- | --- |
+| DataShoal 0.1.1 | `datashoal/` |
+| PyArrow 26.0.1 | `pyarrow/` in the Python source distribution |
+| HF Datasets 5.2.0 | `src/datasets/` |
+| SafeTensors 0.8.0 | `bindings/python/src/` and `safetensors/src/` |
+| Jinja2 3.1.6 | `src/jinja2/` |
+
+The template benchmark compares byte-identical output for 810 CUDA declarations. It compiles both templates before timing and reports the median of 101 renders in a fixed randomized order.
 
 ### Parquet projection, numeric reads and writes
 

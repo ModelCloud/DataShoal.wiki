@@ -12,7 +12,7 @@ python -m venv .venv
 python -m pip install .
 ```
 
-LogBar provides runtime logging. DataShoal ships its codec sources and builds the accelerator on first use when CPython headers and a C11 compiler are available. Reading local JSONL is a simple installation check that works without a compiler, credentials or a network connection.
+LogBar is the only required Python package and has zero runtime dependencies. DataShoal ships C sources and builds the accelerator on first use when CPython headers and a C11 compiler are available. The template engine requires the native build. Reading local JSONL is a simple installation check that works without a compiler, credentials or a network connection.
 
 ```python
 from pathlib import Path

@@ -13,7 +13,8 @@
 | Parquet raises a schema, compression or encoding error | Check the selected columns and the supported encodings. Zstandard needs Python 3.14+ with `compression.zstd`. Export supported types/encodings when necessary. |
 | A saved Arrow shard fails to open | Check whether it is an uncompressed IPC stream with supported field types. A `.arrow` extension alone does not identify the container or schema. |
 | Numeric buffer reads fail on nullable data | Use row reads to preserve nulls, or provide a flat numeric column containing a value in every row. |
-| Native codecs fall back to Python | Read the first LogBar warning. Check `CC`, `PATH`, matching `Python.h` headers and access to the private JIT cache. Restart the interpreter after correcting the cause. |
+| Native template compilation fails | Install a C11 compiler and CPython headers. Check the compiler diagnostic and restart the process after correcting it. |
+| Native codecs fall back to Python | Read the first DataShoal warning. Check `CC`, `PATH`, matching `Python.h` headers and access to the private JIT cache. Restart the interpreter after correcting the cause. |
 | An HF shim reports that a package is already imported | Install the shim before importing its downstream consumer, or call `datashoal.hf_compat` explicitly. |
 | Calibration samples differ across runs | Keep the source revision, shard order, transform and seed fixed. Iterating the same shared cursor from multiple threads distributes different rows to each caller. |
 

@@ -4,7 +4,7 @@
 
 ![DataShoal](https://raw.githubusercontent.com/ModelCloud/DataShoal/main/assets/datashoal.png)
 
-DataShoal 0.1.0 reads calibration rows and resolves model and dataset artifacts. Start with a file, a cached snapshot, or a Hub repository ID. The native `load()` API uses the network only when you explicitly allow downloads.
+DataShoal is a lightweight data ingestion and processing library for LLM modeling and quantization. It handles datasets, SafeTensors weights, model artifacts, and native data-only templates. The `load()` API uses the network only when you explicitly allow downloads.
 
 | I want to… | Start here |
 | --- | --- |
@@ -12,7 +12,8 @@ DataShoal 0.1.0 reads calibration rows and resolves model and dataset artifacts.
 | Inspect the compiled codec interface and CPython ABI | [Native extension ABI](Native-Extension-ABI) |
 | Install DataShoal and read my first rows offline | [Installation and quickstart](Installation-and-Quickstart) |
 | Choose between a path, a row stream and an in-memory result | [Loading reference](Loading-Reference) |
-| Prepare text, chat or token IDs for GPT-QModel | [Datasets and calibration](Datasets-and-Calibration) |
+| Prepare text, chat or token IDs for calibration | [Datasets and calibration](Datasets-and-Calibration) |
+| Render source or plain text with the native template subset | [Native templates](API-Reference#native-templates) |
 | Project Parquet columns, read numeric buffers or open saved Arrow shards | [Parquet and Arrow IPC](Parquet-and-Arrow-IPC) |
 | Inspect, stream or write checkpoint weights | [SafeTensors](SafeTensors) |
 | Download a checkpoint once and reuse it offline | [Hugging Face Hub and caches](Hub-and-Caches) |
