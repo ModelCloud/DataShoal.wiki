@@ -4,7 +4,7 @@
 
 DataShoal ships C sources. The running CPython builds a local extension with its own headers and extension suffix. The binary entry point is `PyInit__native(void)`, which initializes a Python module. DataShoal publishes no linkable C SDK, stable `abi3` binary, or tensor-pointer ownership interface. Template capsules are private objects. Applications use the [Python API](API-Reference). The tables below inventory the private Python-callable methods in that extension for maintainers diagnosing a codec or build.
 
-The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/160ad10/datashoal/native/codec.c)
+The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/main/datashoal/native/codec.c)
 
 All arguments below are positional. Byte counts and offsets use bytes. Callers supply validated sizes from the enclosing format. Returned Python objects follow Python ownership rules.
 
@@ -27,15 +27,20 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 | `snappy(data, size)` | Decompress a raw Snappy block into exactly size bytes. |
 | `snappy_region(source, start, length, size)` | Decompress a span of a buffer into the specified output size. |
 
-## Xet and checkpoint codecs
+## Xet codecs
 
 | Method | Use and result |
 | --- | --- |
 | `blake3_keyed(data, key)` | Compute a 32-byte keyed BLAKE3 digest using a 32-byte key. |
 | `chunk_boundary(data, start)` | Find the next Xet content-defined chunk boundary and return the absolute end offset. |
 | `lz4(frame, expected)` | Decode a supported LZ4 frame into exactly the expected byte count. |
+
+## SafeTensors
+
+| Method | Use and result |
+| --- | --- |
 | `wire_check_header(data, tensors, rank, metadata)` | Preflight raw JSON header bytes against structural budgets. Returns None on success. Full archive validation follows in the Python layer. |
-| `wire_read_bytes(fd, start, size, writable, chunk=8388608, limit=1073741824)` | POSIX only. Read a checked regular-file range into owned bytes or a bytearray when writable is true. The caller owns the descriptor. |
+| `wire_read(fd, start, size, writable, chunk=8388608, limit=1073741824)` | POSIX only. Read a checked regular-file range into owned `bytes`, or `bytearray` if `writable` is true. The caller owns the descriptor. |
 
 ## Native templates
 
