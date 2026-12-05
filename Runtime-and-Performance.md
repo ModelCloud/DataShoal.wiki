@@ -63,8 +63,11 @@ Count nonblank physical source lines in the package roots below. Include Python,
 | DataShoal 0.1.1 | `datashoal/` |
 | PyArrow 26.0.1 | `pyarrow/` in the Python source distribution |
 | HF Datasets 5.2.0 | `src/datasets/` |
-| SafeTensors 0.8.0 | `bindings/python/src/` and `safetensors/src/` |
+| DataShoal SafeTensors | `safetensors.py`, `wire.py`, `tensor_layout.py`, `torch_ranges.py`, `_torch_tensors.py`, `_compat_safetensors.py`, and `native/safetensors.h` under `datashoal/` |
+| SafeTensors 0.8.0 | `bindings/python/src/`, `safetensors/src/`, and `__init__.py`, `numpy.py`, and `torch.py` in the source distribution's `py_src/safetensors/` |
 | Jinja2 3.1.6 | `src/jinja2/` |
+
+The SafeTensors rows compare checkpoint-specific modules. DataShoal's seven dedicated files total 1,404 nonblank LOC. SafeTensors 0.8.0 has 4,122 Rust LOC in its core and native Python binding after removing the trailing inline Rust test modules in `bindings/python/src/lib.rs`, `safetensors/src/slice.rs`, and `safetensors/src/tensor.rs`. Its package initializer has 11 lines, the NumPy adapter has 156, and the PyTorch adapter has 503, for a scoped total of 4,792 and a LOC factor of 3.41×. Counting all its Python adapters gives 5,363 total production LOC. The 6,641-line DataShoal package total also covers its shared API, native loader, dataset, Hub, and template code. [SafeTensors 0.8.0 source distribution](https://pypi.org/project/safetensors/0.8.0/#files)
 
 Pass `--workdir` to the SafeTensors benchmark to choose the filesystem. Pass `--chunk-kib` to repeat the same workload at I/O caps from 64 KiB to 64 MiB. For the independent native read sweep, hold one 256 MiB archive open, call `wire_read` at each chunk limit in alternating order, and compare each result's checksum before timing. The default 64 MiB bulk cap keeps the fastest measured read and lies on the flat part of the write curve.
 
