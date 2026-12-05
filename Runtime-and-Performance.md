@@ -46,7 +46,7 @@ Run `python benchmarks/read_modes.py large.parquet --runs 9`. Decode speed depen
 
 ### Source size and speed comparison
 
-The README's size-and-speed table uses a Linux arm64 NVIDIA GB10 host with CPython 3.12.14. Run the local Parquet and SafeTensors benchmarks with the reference versions below. First-use compilation and prepared-cache creation stay outside the timer. The benchmark scripts verify equivalent output.
+The README's size-and-speed table uses a Linux arm64 NVIDIA GB10 host with CPython 3.12.14. Run the local Parquet and SafeTensors benchmarks with the reference versions below. First-use compilation and prepared-cache creation stay outside the timer. The benchmark scripts verify equivalent output. For each table row, divide reference LOC by DataShoal LOC and reference time by DataShoal time. A factor above 1× favors DataShoal.
 
 ```sh
 python -m pip install . 'pyarrow==26.0.1' 'datasets==5.2.0' 'numpy==2.5.5' 'safetensors==0.8.0' 'jinja2==3.1.6'
