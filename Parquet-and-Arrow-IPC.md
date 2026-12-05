@@ -4,7 +4,7 @@
 
 Full signatures and usage: [Parquet and Arrow](API-Reference#parquet-and-arrow).
 
-Use `Parquet.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider="hf")` for top-level projection. Pass a local path, or a repository ID with `file=` to resolve a cached repository shard as [`load()`](Loading-Reference) does. Iteration and `take` stream rows. `collect()` materializes the result in order and can read larger, multi-group shards in parallel. Projection lets a text-only calibration job skip nested message columns.
+Use `Parquet.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider="hf")` for top-level projection. Pass a local path, or a repository ID with `file=` to resolve a cached repository shard as [`load()`](Loading-Reference) does. Iteration and `take` stream rows. `collect()` materializes the result in order. For large multi-group shards it uses mapping windows up to 32 MiB and up to four workers with the GIL enabled or 16 with the GIL disabled. Streaming uses 8 MiB mapping windows. Projection lets a text-only calibration job skip nested message columns.
 
 ```python
 from pathlib import Path

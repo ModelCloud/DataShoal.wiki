@@ -51,8 +51,8 @@ The README's size-and-speed table uses a Linux arm64 NVIDIA GB10 host with CPyth
 ```sh
 python -m pip install . 'pyarrow==26.0.1' 'datasets==5.2.0' 'numpy==2.5.5' 'safetensors==0.8.0' 'jinja2==3.1.6'
 curl -fL https://huggingface.co/datasets/neuralmagic/calibration/resolve/fb6bc2f8c66543876fb31613f5872b9030220e15/llm.parquet -o llm.parquet
-PYTHONPATH=. python benchmarks/parquet.py llm.parquet --runs 11
-PYTHONPATH=. python benchmarks/tensors.py --mib 64 --runs 11
+PYTHONPATH=. python benchmarks/parquet.py llm.parquet --runs 31
+PYTHONPATH=. python benchmarks/tensors.py --mib 64 --runs 31
 PYTHONPATH=. python benchmarks/templates.py
 ```
 
@@ -65,6 +65,8 @@ Count nonblank physical source lines in the package roots below. Include Python,
 | HF Datasets 5.2.0 | `src/datasets/` |
 | SafeTensors 0.8.0 | `bindings/python/src/` and `safetensors/src/` |
 | Jinja2 3.1.6 | `src/jinja2/` |
+
+Pass `--workdir` to the SafeTensors benchmark to choose the filesystem. Pass `--chunk-kib` to repeat the same workload at I/O caps from 64 KiB to 64 MiB. For the independent native read sweep, hold one 256 MiB archive open, call `wire_read` at each chunk limit in alternating order, and compare each result's checksum before timing. The default 64 MiB bulk cap keeps the fastest measured read and lies on the flat part of the write curve.
 
 The template benchmark compares byte-identical output for 810 CUDA declarations. It compiles both templates before timing and reports the median of 101 renders in a fixed randomized order.
 

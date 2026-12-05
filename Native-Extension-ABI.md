@@ -40,7 +40,7 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 | Method | Use and result |
 | --- | --- |
 | `wire_check_header(data, tensors, rank, metadata)` | Preflight raw JSON header bytes against structural budgets. Returns None on success. Full archive validation follows in the Python layer. |
-| `wire_read(fd, start, size, writable, chunk=8388608, limit=1073741824)` | POSIX only. Read a checked regular-file range into owned `bytes`, or `bytearray` if `writable` is true. The caller owns the descriptor. |
+| `wire_read(fd, start, size, writable, chunk=67108864, limit=1073741824)` | POSIX only. Read a checked regular-file range into owned `bytes`, or `bytearray` if `writable` is true. The caller owns the descriptor. |
 
 ## Native templates
 

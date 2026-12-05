@@ -45,7 +45,7 @@ with st.load("model.safetensors") as archive:
 
 `read(name)` returns owned bytes, like a file read. Low-level byte access keeps file-style names: `read`, `readinto` and `chunks`. `chunks(name, size=None)` yields independently owned bytes on demand. By default each chunk is at most 8 MiB. Lowering `st.TensorLimits.max_chunk_bytes` below 8 MiB also lowers the default chunk size. An explicit `size` must be between 1 and that configured limit, inclusive. An empty tensor yields no chunks. `readinto(name, buffer)` writes into an exactly sized, writable contiguous buffer. Results survive archive closure. Complete pending iteration inside the context.
 
-Large owned reads on POSIX use a just-in-time compiled CPython routine that fills the final buffer in bounded positional reads and releases the GIL during I/O. Short reads to bytes use CPython's positional read directly. A portable fallback fills a buffer through the file object. No operation maps the whole checkpoint. Independent reads can share one archive. Closing prevents new operations, while in-flight reads retain their original file descriptor.
+Large owned reads on POSIX use a just-in-time compiled CPython routine that fills the final buffer in positional reads of up to 64 MiB and releases the GIL during I/O. Short reads to bytes use CPython's positional read directly. On systems with `preadv`, `readinto` fills caller-owned buffers at explicit file offsets. The portable fallback fills a buffer through the file object. No operation maps the whole checkpoint. Independent reads can share one archive. Closing prevents new operations, while in-flight reads retain their original file descriptor.
 
 ## Use PyTorch when installed
 
@@ -77,8 +77,10 @@ Both `st.load(path, limits=...)` and `st.save(path, tensors, limits=...)` accept
 | `max_rank` | 32 | Dimensions per tensor |
 | `max_metadata_entries` | 4,096 | String pairs in file metadata |
 | `max_materialized_bytes` | 1 GiB | Owned whole-tensor reads, PyTorch loads and full contiguous copies for PyTorch writes |
-| `max_chunk_bytes` | 64 MiB | Chunk output and bounded data transfers. Default stream chunks use up to 8 MiB. |
+| `max_chunk_bytes` | 64 MiB | Chunk output and bounded data transfers. Owned reads and vectored writes use up to 64 MiB. Default stream chunks use up to 8 MiB. |
 | `max_file_bytes` | 1 TiB | Aggregate header, prefix and tensor bytes |
+
+On systems with `writev`, saves from raw tensor buffers gather small pieces into bounded vectors and write large pieces directly from their existing buffers. The writer checks partial writes before atomically publishing the file.
 
 Stream a multi-gigabyte weight with `archive.chunks(name)` or fill an existing allocation with `archive.readinto(name, buffer)`. For a trusted weight that must be materialized, choose a budget that fits available memory.
 
