@@ -27,6 +27,12 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 | `snappy(data, size)` | Decompress a raw Snappy block into exactly size bytes. |
 | `snappy_region(source, start, length, size)` | Decompress a span of a buffer into the specified output size. |
 
+## Arrow IPC
+
+| Method | Use and result |
+| --- | --- |
+| `arrow_values(offsets, payload, width, text)` | Decode a column from immutable byte buffers and 4- or 8-byte little-endian offsets. Returns a list of strings when `text` is true or byte strings otherwise. |
+
 ## Xet codecs
 
 | Method | Use and result |

@@ -4,11 +4,11 @@
 
 ## First use and cached builds
 
-The universal wheel and source distribution contain only the package Python and C sources; tests are not shipped. Installing or importing DataShoal leaves the compiler idle. The first operation that needs a native codec triggers a local build under CPython. Parquet byte decoding, bit packing, Snappy decompression, Xet hashing, chunking and LZ4 decoding use that accelerator.
+The universal wheel and source distribution ship Python and C sources. Installing or importing DataShoal leaves the compiler idle. The first accelerated operation triggers a local build under CPython. Template rendering, Parquet codecs, Arrow text and binary columns, SafeTensors header preflight and POSIX bulk reads, and Xet hashing, chunking, and LZ4 decoding use that accelerator.
 
 Install a C11 compiler and development headers matching the running interpreter; on Windows use MSVC in a configured developer environment. Set `CC` to select the compiler. Set `DATASHOAL_JIT_CACHE` to choose a private cache directory. The default is under `$XDG_CACHE_HOME/datashoal/jit` (normally `~/.cache/datashoal/jit`), or `LOCALAPPDATA` on Windows when set. The cache key includes sources, interpreter, ABI, architecture and compiler configuration. Concurrent first-use calls coordinate the build; later processes can load the completed artifact.
 
-If compilation or loading fails, DataShoal logs a warning once per process and uses the Python codecs. Native template calls raise an error. After fixing the reported issue, start a new Python process to retry.
+If CPython, matching headers, or a working compiler is unavailable, DataShoal uses the slower Python implementations and logs the reason once per process. A failed extension load also uses the Python fallback. After fixing the reported issue, start a new Python process to retry.
 
 ## Threads and memory
 
@@ -65,18 +65,18 @@ Count nonblank physical source lines in the package roots below. Include Python,
 | HF Datasets 5.2.0 | `src/datasets/` |
 | DataShoal SafeTensors | `safetensors.py`, `wire.py`, `tensor_layout.py`, `torch_ranges.py`, `_torch_tensors.py`, `_compat_safetensors.py`, and `native/safetensors.h` under `datashoal/` |
 | SafeTensors 0.8.0 | `bindings/python/src/`, `safetensors/src/`, and `__init__.py`, `numpy.py`, and `torch.py` in the source distribution's `py_src/safetensors/` |
-| DataShoal native template subset | `datashoal/native/template.h` and `datashoal/templates.py` |
+| DataShoal template subset | `datashoal/native/template.h`, `datashoal/_template_fallback.py`, and `datashoal/templates.py` |
 | Jinja2 3.1.6 | Full `src/jinja2/` package |
 
-The PyArrow count is 72,760 nonblank LOC across 156 source files in its Python bindings. The separately built Apache Arrow C++ runtime runs the native operations measured by the benchmark. The HF Datasets count is 43,311 nonblank LOC across 154 files in its Python package. Both package counts compare against all 6,641 lines of DataShoal. [PyArrow 26.0.1 sources](https://pypi.org/project/pyarrow/26.0.1/#files) · [HF Datasets 5.2.0 sources](https://pypi.org/project/datasets/5.2.0/#files)
+The PyArrow count is 72,760 nonblank LOC across 156 source files in its Python bindings. The separately built Apache Arrow C++ runtime runs the native operations measured by the benchmark. The HF Datasets count is 43,311 nonblank LOC across 154 files in its Python package. Both package counts compare against all 6,987 lines of DataShoal. [PyArrow 26.0.1 sources](https://pypi.org/project/pyarrow/26.0.1/#files) · [HF Datasets 5.2.0 sources](https://pypi.org/project/datasets/5.2.0/#files)
 
-The template comparison uses DataShoal's 687-line C11 subset and Python wrapper and Jinja2's full 11,692-line Python package. The fixture renders syntax they both support. [Jinja2 3.1.6 sources](https://pypi.org/project/Jinja2/3.1.6/#files)
+The template comparison counts 926 lines for DataShoal's C11 and Python implementations of the subset and its public wrapper. Jinja2's 11,692 lines cover its full Python package. The fixture renders syntax they both support. [Jinja2 3.1.6 sources](https://pypi.org/project/Jinja2/3.1.6/#files)
 
-The SafeTensors rows compare checkpoint-specific modules. DataShoal's seven dedicated files total 1,404 nonblank LOC. SafeTensors 0.8.0 has 4,122 Rust LOC in its core and native Python binding after removing the trailing inline Rust test modules in `bindings/python/src/lib.rs`, `safetensors/src/slice.rs`, and `safetensors/src/tensor.rs`. Its package initializer has 11 lines, the NumPy adapter has 156, and the PyTorch adapter has 503, for a scoped total of 4,792 and a LOC factor of 0.29×. Counting all its Python adapters gives 5,363 total production LOC. The 6,641-line DataShoal package total also covers its shared API, native loader, dataset, Hub, and template code. [SafeTensors 0.8.0 source distribution](https://pypi.org/project/safetensors/0.8.0/#files)
+The SafeTensors rows compare checkpoint-specific modules. DataShoal's seven dedicated files total 1,410 nonblank LOC. SafeTensors 0.8.0 has 4,122 Rust LOC in its core and native Python binding after removing the trailing inline Rust test modules in `bindings/python/src/lib.rs`, `safetensors/src/slice.rs`, and `safetensors/src/tensor.rs`. Its package initializer has 11 lines, the NumPy adapter has 156, and the PyTorch adapter has 503, for a scoped total of 4,792 and a LOC factor of 0.29×. Counting all its Python adapters gives 5,363 total production LOC. The 6,987-line DataShoal package total also covers its shared API, native loader, dataset, Hub, and template code. [SafeTensors 0.8.0 source distribution](https://pypi.org/project/safetensors/0.8.0/#files)
 
 Pass `--workdir` to the SafeTensors benchmark to choose the filesystem. Pass `--chunk-kib` to repeat the same workload at I/O caps from 64 KiB to 64 MiB. For the independent native read sweep, hold one 256 MiB archive open, call `wire_read` at each chunk limit in alternating order, and compare each result's checksum before timing. The default 64 MiB bulk cap keeps the fastest measured read and lies on the flat part of the write curve.
 
-The template benchmark compares byte-identical output for 810 CUDA declarations. It compiles both templates before timing and reports the median of 101 renders in a fixed randomized order.
+The template benchmark compares byte-identical output for 810 CUDA declarations using DataShoal's C11 and Python backends and Jinja2. It parses the template once per backend before timing and reports the median of 101 renders in a fixed randomized order.
 
 ### Parquet projection, numeric reads and writes
 
