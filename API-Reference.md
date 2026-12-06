@@ -2,7 +2,7 @@
 
 # Python API reference
 
-DataShoal 0.1.0. Examples use local files unless they name a provider. In signatures, `*` introduces keyword-only parameters and `limits=DEFAULT` means the immutable default `SafeTensors.TensorLimits()`.
+Examples use local files unless they name a provider. In signatures, `*` introduces keyword-only parameters and `limits=DEFAULT` means the immutable default `SafeTensors.TensorLimits()`.
 
 `import datashoal as ds` exposes the native entry points: `load`, `upload`, `Dataset`, `DownloadConfig` and the `Parquet`, `ArrowIPC` and `SafeTensors` namespaces. Use `from datashoal import hf_compat as hf` for the compatibility API, and `from datashoal import SafeTensors as st` for checkpoints. [Native extension ABI](Native-Extension-ABI)
 
