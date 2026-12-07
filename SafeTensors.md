@@ -120,6 +120,8 @@ for ref, value in weights.load(["layer.weight"], device="cpu", zero_copy=True):
 
 The index reads shard headers and detects duplicate names. `weights.load(names)` yields `(ref, tensor)` pairs for the named tensors, or for every tensor when `names` is omitted. `ref.load()` uses the limits the index was built with unless you pass `limits=`. Compatible CPU tensors can share a private mapping of adjacent selected weights. Changes to those tensors stay private, and the mapping lives as long as its last view. Keep source files immutable while tensors reference them. Oversized weights are copied in segments. `window_bytes` bounds each mapping (256 MiB by default), and `TensorLimits.max_materialized_bytes` bounds individual copies. Pass device or dtype callbacks to choose placement and casting per tensor.
 
+On POSIX, live tensor views retain no file descriptors. CPython 3.11 and 3.12 use DataShoal's optional native mapping owner, and Python 3.13 and later use the standard library's descriptor-free mapping option. If the native owner is unavailable on Python 3.11 or 3.12, or a mapping fails, DataShoal falls back to owning copies subject to the copy budget.
+
 ## Wire shape, PyTorch shape, and byte size
 
 **Use `ref.wire.shape` to answer “how many values does the checkpoint declare along each axis?”** It is the `shape` field in the SafeTensors JSON header. “Wire” refers to the file format. Its unit is values. **Use `ref.shape` to answer “what dimensions will I get from a full `ref.load()`?”** Its unit is PyTorch elements. Use `ref.wire.nbytes` for the payload length in bytes. All three are available before reading the payload.

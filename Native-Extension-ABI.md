@@ -47,6 +47,7 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 | --- | --- |
 | `wire_check_header(data, tensors, rank, metadata)` | Preflight raw JSON header bytes against structural budgets. Returns None on success. Full archive validation follows in the Python layer. |
 | `wire_read(fd, start, size, writable, chunk=67108864, limit=1073741824)` | POSIX only. Read a checked regular-file range into owned `bytes`, or `bytearray` if `writable` is true. The caller owns the descriptor. |
+| `wire_map_private(fd, offset, length)` | POSIX only. Export a writable private mapping of a checked regular-file span with an aligned offset and positive length. The caller owns the descriptor and may close it after the call. The buffer exporter unmaps the span when the last view releases it. Keep the file immutable for the life of the export. |
 
 ## Native templates
 
