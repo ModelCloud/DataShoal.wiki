@@ -7,7 +7,6 @@ The public surface starts at `datashoal/__init__.py`. Preserve cache-first model
 | Area | Implementation | Verification |
 | --- | --- | --- |
 | Load policy, snapshots, Viewer and providers | `api.py`, `hub.py`, `modelscope.py` | `test_artifacts.py`, `test_hub.py`, `test_modelscope.py` |
-| Native templates | `templates.py`, `native/template.h` | `test_templates.py` |
 | Native streams, shards and HF transforms | `dataset.py`, `hf_compat.py`, `_compat_*.py` | `test_dataset.py`, `test_shards.py`, `test_hf_compat.py` |
 | Parquet, Arrow and JIT codecs | `parquet.py`, `arrow.py`, `_jit.py`, `native/` | `test_parquet.py`, `test_native.py`, `test_jit.py` |
 | Xet reads and writes | `xet.py`, `_xet_upload.py` | Transfer fixtures and integrity checks in `test_artifacts.py` |

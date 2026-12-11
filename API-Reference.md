@@ -8,8 +8,7 @@ Examples use local files unless they name a provider. In signatures, `*` introdu
 
 - [Loading and cache policy](#loading-and-cache-policy)
 - [Hub files and Xet uploads](#hub-files-and-xet-uploads)
-- [Native templates](#native-templates)
-- [Chat template syntax](#chat-template-syntax)
+- [Template rendering](#template-rendering)
 - [Dataset streams](#dataset-streams)
 - [Parquet and Arrow](#parquet-and-arrow)
 - [HF dataset compatibility](#hf-dataset-compatibility)
@@ -41,61 +40,18 @@ Uploads require an existing repository and a write token. [Feature guide](Xet-an
 | --- | --- |
 | `datashoal.xet.reconstruct(repo, kind, commit, filename, size, file_id, token)` | Low-level iterator over reconstructed bytes for one HF file. Supply repo type, pinned commit, repository filename, verified size and 64-hex Xet file ID from Hub metadata. Applications normally use load to validate and publish the file. |
 
-## Chat template syntax
+## Template rendering
 
-`from datashoal.chat_templates import parse_chat_template` exposes parse-only inspection for model chat templates. The function returns a `ChatNode` tree with immutable `kind`, `value`, and `children` fields.
-
-```python
-from datashoal.chat_templates import parse_chat_template
-
-parsed = parse_chat_template("{% generation %}{{ message.content }}{% endgeneration %}")
-assert parsed.children[0].kind == "generation"
-```
-
-The parser recognizes the supported template expressions and blocks, including comparisons, indexing, filters, assignments, macros, and generation markers. It reports external references as syntax nodes. It never executes, renders, or reads another template. Consumers define and apply their own acceptance policy.
-
-Unary signs apply after attribute, subscript, and call expressions and before filters and tests. For example, `{{ -values[0]|string }}` converts the signed number to text. A trailing comma preserves a singleton tuple in an output tag, an assignment value, a branch condition, or a loop iterable. Parenthesized singleton assignment targets such as `(role,)` unpack exactly one value.
-
-It accepts an exact `str` with up to 1 MiB of UTF-8, 32,768 source segments, 65,536 expression tokens, and bounded bracket, expression, and block depth. Invalid or unsupported syntax raises `ValueError`. The C11 and Python scanners feed the same grammar and produce identical trees.
-
-### Chat template rendering
-
-`datashoal.chat_templates.ChatTemplate(source).render(**data)` renders a checkpoint template with plain input data. A loop's `else` block runs when no iteration finishes the body, including when every iteration reaches `continue` or the first iteration reaches `break`.
-
-The `first` and `last` filters read a single endpoint from strings, sequences, ranges, and dictionaries without building an intermediate list. For dictionaries they return the first or last key in insertion order. Empty or missing values produce an undefined result.
-
-The `attr` filter reads supported attributes and methods. Pass the name positionally or as `name=`. It yields an
-undefined value for ordinary dictionary keys. Use `row['content']` or
-`row.content` to read a dictionary key.
-
-Assignments inside a loop's `else` block, a filter block, or a captured `set` block are local to that block. A captured `set` still assigns the resulting text to its target in the surrounding scope. Filter arguments on a capture can use local names, and assignments to shared namespace fields remain visible after the block ends.
-
-A filter after a bare test argument applies to the test result. `{{ 7 is equalto 7|int }}` renders `1`. Group an argument to apply a filter to it, as in `{{ 7 is equalto ('7'|int) }}`.
-
-Unfiltered loops can iterate ranges, strings, lists, and tuples directly. Loop metadata such as `loop.length` and `loop.nextitem` remains available on those inputs. Inline loop predicates and the `map`, `select`, `reject`, `selectattr`, and `rejectattr` filters evaluate as their results are consumed. Filter iterators are single-use. Loop length and reverse indices may consume the remaining filtered values, and next-item or last-item queries check one matching value ahead. The `sameas` test observes aliases between snapshotted input containers. A namespace created by `namespace()` has namespace fields and returns false for `is mapping`. The `trim` filter accepts an optional `chars` argument.
-
-Macros can capture extra positional arguments in `varargs` and extra keyword arguments in `kwargs` by reading those names in the body without declaring them. Otherwise, extra arguments raise `TypeError`. For example, `{% macro label() %}{{ varargs|join(',') }}{% endmacro %}{{ label('a', 'b') }}` renders `a,b`.
-
-## Native templates
-
-`from datashoal.templates import Template` exposes a subset of Jinja2 for data-only source and plain-text generation. Its C11 and Python implementations support the same subset.
-
-| API | Behaviour |
-| --- | --- |
-| `Template(source: str)` | Compile up to 1 MiB of UTF-8 template text using the local JIT extension when available or the Python fallback. Bad or unsupported syntax raises `ValueError`. |
-| `template.render(**data) -> str` | Render with plain string-key dictionaries, lists, tuples, strings, signed 64-bit integers, floats, booleans, and `None`. Missing names raise `KeyError`. Unsupported values raise `TypeError` or a limit error. A compiled instance supports concurrent renders. Coordinate changes to caller-owned mutable containers. |
-| `datashoal.templates.renderer_fingerprint() -> str` | Hex SHA-256 of the C11 renderer, Python fallback, and public wrapper sources for invalidating generated artifacts. |
-
-The grammar supports `{{ path }}`, dotted dictionary lookup, `if` with optional `not`, `for name in path` over lists and tuples, `else`, comments, and ASCII whitespace trimming with `-`. Loop attributes are `index`, `index0`, `first`, `last`, and `length`. The engine supports ASCII identifiers up to 128 bytes and Unicode literal text and values. It emits scalar text verbatim. Extension tags, arithmetic, filters, macros, calls, object attributes, and file loading are outside this subset. Keep templates under caller control and validate inserted values for the intended destination.
-
-The fixed limits include 32,768 tags, 64 levels of nesting or lookup segments, 262,144 context entries, 16 MiB each for cumulative context text and dictionary storage, 1,048,576 render steps, and 16 MiB of output. Bounds errors stop the operation before it returns output.
+Template rendering was removed from DataShoal. The `datashoal.templates` (`Template`, `renderer_fingerprint`) and `datashoal.chat_templates` (`ChatTemplate`, `parse_chat_template`) modules no longer exist, and importing them raises `ModuleNotFoundError`. Use [Tokenicer](https://github.com/ModelCloud/Tokenicer) for chat-template parsing and rendering. DataShoal does not depend on Tokenicer; install it separately.
 
 ```python
-from datashoal.templates import Template
+from tokenicer.chat_template import Template
 
-template = Template("{% for item in items %}{{ item.name }}{% if not loop.last %}, {% endif %}{% endfor %}")
-assert template.render(items=[{"name": "pack"}, {"name": "unpack"}]) == "pack, unpack"
+template = Template("{% for message in messages %}{{ message.content }}{% endfor %}")
+assert template.render(messages=[{"role": "user", "content": "Hello"}]) == "Hello"
 ```
+
+`tokenicer.load_chat_template("chat_template.jinja")` compiles a local checkpoint template file; call `render(messages, add_generation_prompt=True)` on the result for the prompt text. `tokenicer.chat_template.parse(source)` returns the syntax tree without rendering.
 
 ## Dataset streams
 

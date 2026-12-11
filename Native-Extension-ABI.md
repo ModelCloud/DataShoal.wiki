@@ -2,7 +2,7 @@
 
 # Native extension ABI
 
-DataShoal ships C sources. The running CPython builds a local extension with its own headers and extension suffix. The binary entry point is `PyInit__native(void)`, which initializes a Python module. DataShoal publishes no linkable C SDK, stable `abi3` binary, or tensor-pointer ownership interface. Template capsules are private objects. Applications use the [Python API](API-Reference). The tables below inventory the private Python-callable methods in that extension for maintainers diagnosing a codec or build.
+DataShoal ships C sources. The running CPython builds a local extension with its own headers and extension suffix. The binary entry point is `PyInit__native(void)`, which initializes a Python module. DataShoal publishes no linkable C SDK, stable `abi3` binary, or tensor-pointer ownership interface. Applications use the [Python API](API-Reference). The tables below inventory the private Python-callable methods in that extension for maintainers diagnosing a codec or build.
 
 The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/main/datashoal/native/codec.c)
 
@@ -48,16 +48,6 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 | `wire_check_header(data, tensors, rank, metadata)` | Preflight raw JSON header bytes against structural budgets. Returns None on success. Full archive validation follows in the Python layer. |
 | `wire_read(fd, start, size, writable, chunk=67108864, limit=1073741824)` | POSIX only. Read a checked regular-file range into owned `bytes`, or `bytearray` if `writable` is true. The caller owns the descriptor. |
 | `wire_map_private(fd, offset, length)` | POSIX only. Export a writable private mapping of a checked regular-file span with an aligned offset and positive length. The caller owns the descriptor and may close it after the call. The buffer exporter unmaps the span when the last view releases it. Keep the file immutable for the life of the export. |
-
-## Native templates
-
-| Method | Use and result |
-| --- | --- |
-| `template_compile(source)` | Compile an exact `str` into a private program capsule. Source, node count, identifiers, and nesting are bounded. |
-| `template_render(program, context)` | Render a capsule against a plain dictionary and return an owned Unicode string. The renderer validates and snapshots data, and bounds allocation, work, and output. |
-| `chat_template_segments(source)` | Scan an exact byte string of up to 1 MiB and return bounded `(kind, start, end)` triples for text and tag boundaries. The public syntax parser validates UTF-8 and builds the tree. |
-
-The supported syntax and limits are documented in the [template API](API-Reference#native-templates).
 
 ## Check the active interpreter
 
