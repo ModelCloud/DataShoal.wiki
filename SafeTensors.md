@@ -102,6 +102,8 @@ layout = st.wire.layout("model-00001.safetensors")
 st.save("subset.safetensors", {"embedding": layout.select("embedding", rows=(16, 32))})
 ```
 
+The range is half-open and uses the leading dimension of the stored shape. For packed dtypes, both endpoints must land on byte boundaries. In a one-dimensional F4 tensor with stored shape `(8,)`, `rows=(2, 6)` selects four F4 values and copies the two corresponding payload bytes.
+
 Pass `durable=True` to flush and sync the output file before atomic replacement. For applications that stream payloads from several formats, `st.wire.encode_header(specs, metadata=...)` builds a validated header from ordered `(name, dtype, shape, byte_count)` entries.
 
 ## Indexed PyTorch reads

@@ -183,7 +183,7 @@ The archive exposes `wire.metadata` (a read-only string mapping, or None when ab
 
 | Signature | Usage and result |
 | --- | --- |
-| `layout.select(name, *, rows=None)` | `st.save(dest, {"part": layout.select("x", rows=(0, 1))})` copies selected leading rows without decoding them. |
+| `layout.select(name, *, rows=None)` | `st.save(dest, {"part": layout.select("x", rows=(0, 1))})` copies selected leading rows without decoding them. Packed ranges require byte-aligned endpoints in the stored shape. |
 | `layout.wire.header()` | `layout.wire.header()` returns a detached wire header with relative offsets. |
 
 TensorLayout exposes path, wire.data_start, wire.tensors, wire.metadata and identity. Each wire.tensors entry holds a WireTensor with dtype, shape, absolute begin and exclusive end. A selected StoredTensor carries path, name, wire and source identity. Keep indexed shards immutable while in use. Invalid or changed indexed shards can raise `datashoal.tensor_layout.UnsafeCheckpointError`, a ValueError subclass.
