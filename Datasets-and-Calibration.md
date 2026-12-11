@@ -10,7 +10,7 @@ Full signatures and usage: [Dataset streams](API-Reference#dataset-streams).
 | --- | --- |
 | JSONL or JSON | One object per nonblank line, or a top-level array of objects for `.json`. Nested messages, IDs and masks retain their structure. The array reader can report a syntax error as soon as it has enough input to identify it. |
 | UTF-8 text | One `{"text": line}` per line, including empty lines. |
-| CSV | A dictionary of strings using distinct, nonempty headers. Field counts must match. |
+| CSV | A dictionary of strings using distinct, nonempty headers. Field counts must match. Unfinished quoted headers or records raise an error with the shard path and line number. |
 | Parquet or Arrow IPC | Typed row values; see [binary formats](Parquet-and-Arrow-IPC). |
 
 Text formats accept outer gzip compression. Outer Zstandard compression requires Python 3.14+ with `compression.zstd`. Binary shards use their internal compression. Register a custom reader per call with `hf_compat.load_dataset(..., readers={".extension": function})`; the function receives a local path and yields row dictionaries.
