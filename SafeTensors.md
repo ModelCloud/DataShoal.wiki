@@ -93,6 +93,8 @@ with st.load("model.safetensors", limits=st.TensorLimits(max_materialized_bytes=
 
 ## Select rows and repartition shards
 
+The process caches up to 64 validated layouts with a collective budget of 32 MiB of estimated retained Python memory. The estimate includes decoded descriptors, shapes, names, and metadata. If one layout exceeds the budget, the call still returns it without adding it to the cache.
+
 Inspect a local shard and stream a range of leading rows into a new archive. This path works with Python alone and preserves the stored dtype.
 
 ```python

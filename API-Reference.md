@@ -171,7 +171,7 @@ Use st for raw bytes, memory archives, and local shard layouts. PyTorch is optio
 | `st.save(path, tensors, *, metadata=None, limits=DEFAULT, durable=False)` | `st.save(path, {"x": tensor}, metadata={"format": "pt"})` publishes atomically. durable=True syncs the file before replacement. |
 | `st.dumps(tensors, *, metadata=None, limits=DEFAULT)` | `blob = st.dumps({"x": tensor})` produces owned archive bytes. |
 | `st.loads(data, *, limits=DEFAULT)` | `with st.loads(blob) as a: ...` opens immutable archive bytes. |
-| `st.wire.layout(path, *, limits=DEFAULT)` | `layout = st.wire.layout(path)` returns a cached, validated on-disk layout. |
+| `st.wire.layout(path, *, limits=DEFAULT)` | `layout = st.wire.layout(path)` returns a validated on-disk layout. The process caches up to 64 layouts within a 32 MiB estimated memory budget. |
 | `st.wire.encode_header(specs, *, metadata=None, limits=DEFAULT)` | `header, n = st.wire.encode_header([("x", "U8", (2,), 2)])` returns padded JSON header bytes and total payload size. Prefix the header with its length as an eight-byte little-endian integer when streaming a file. |
 
 | Signature | Usage and result |
