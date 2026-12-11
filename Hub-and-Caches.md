@@ -25,7 +25,7 @@ Viewer rows are fetched in pages of up to 100 on iteration. Missing later pages 
 | Setting | Purpose |
 | --- | --- |
 | `HF_HOME` | Cache base; defaults to `$XDG_CACHE_HOME/huggingface` or `~/.cache/huggingface`. |
-| `HF_HUB_CACHE` | Hub file-cache root; defaults to `$HF_HOME/hub`. |
+| `HF_HUB_CACHE` | Hub file-cache root; defaults to `$HF_HOME/hub`. As in `huggingface_hub`, `HF_HOME`, `HF_HUB_CACHE` and `HF_TOKEN_PATH` expand `~` and then environment variables such as `$VAR`. |
 | `HF_DATASETS_CACHE` | Dataset-cache root; defaults to `$HF_HOME/datasets`. |
 | `HF_DATASETS_DOWNLOADED_DATASETS_PATH` | Overrides the Viewer response directory, normally `$HF_DATASETS_CACHE/downloads`. |
 | `HF_TOKEN`, the stored `hf auth login` token, or `token=` | Credential for private or gated HF repositories. As in `huggingface_hub`, `token=None` uses `HF_TOKEN`, then the login token at `HF_TOKEN_PATH` (default `$HF_HOME/token`), with surrounding whitespace removed. `token=True` requires one of them, `token=False` sends no credential, and an explicit string takes precedence. |
