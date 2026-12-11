@@ -41,7 +41,7 @@ The reader handles V1 and V2 pages, PLAIN and dictionary values, RLE booleans, n
 
 `ArrowIPC.load(source, *, file=None, columns=None, ...)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. Null binary and UTF-8 slots return `None` without interpreting the bytes in those slots. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
 
-Projected reads and samples can skip unselected half-, single-, and double-precision floating-point columns. Request only column types supported for decoding.
+Projected reads and samples can skip unselected boolean and floating-point columns, plus structs whose nested fields use recognized layouts. Request only column types supported for decoding.
 
 A projection reads batch metadata and the buffers for requested columns. Unselected column payloads are skipped.
 

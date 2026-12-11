@@ -102,7 +102,7 @@ A row is a dictionary. Each pass gets a fresh cursor. A shared cursor divides it
 
 ## Parquet and Arrow
 
-Use projected reads to avoid decoding unused columns. Arrow IPC projections may omit floating-point columns to read supported fields from a mixed schema. [Feature guide](Parquet-and-Arrow-IPC)
+Use projected reads to avoid decoding unused columns. Arrow IPC projections can read supported fields while skipping unselected boolean, floating-point, and structurally supported struct columns. [Feature guide](Parquet-and-Arrow-IPC)
 
 | Signature | Usage and result |
 | --- | --- |
