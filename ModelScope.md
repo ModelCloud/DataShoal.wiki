@@ -25,7 +25,7 @@ For a dataset, choose a shard by filename. Supported files open as native row st
 | `snapshot_download(model_id=None, revision=None, *, repo_id=None, repo_type="model", ...)` | A model or dataset snapshot |
 | `dataset_snapshot_download(dataset_id, revision=None, ...)` | A dataset snapshot |
 
-All four accept keyword options `cache_dir`, `token`, `local_files_only=True`, and `endpoint`. Set `local_files_only=False` to permit a cache fill. The provider uses `MODELSCOPE_API_TOKEN` and accepts official HTTPS endpoints at `modelscope.cn` and `modelscope.ai`, including their `www` variants. `MODELSCOPE_ENDPOINT` supplies the default endpoint override.
+All four accept keyword options `cache_dir`, `token`, `local_files_only=True`, and `endpoint`. Set `local_files_only=False` to permit a cache fill. The provider uses `MODELSCOPE_API_TOKEN` when `token=None`; `token=True` requires it, `token=False` sends no credential, and a string is sent as given. It accepts official HTTPS endpoints at `modelscope.cn` and `modelscope.ai`, including their `www` variants. `MODELSCOPE_ENDPOINT` supplies the default endpoint override.
 
 ## Reuse an SDK cache
 
