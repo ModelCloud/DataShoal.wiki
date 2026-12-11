@@ -68,6 +68,10 @@ The `attr` filter reads supported attributes and methods. It yields an
 undefined value for ordinary dictionary keys. Use `row['content']` or
 `row.content` to read a dictionary key.
 
+Assignments inside a loop's `else` block, a filter block, or a captured `set` block are local to that block. A captured `set` still assigns the resulting text to its target in the surrounding scope. Filter arguments on a capture can use local names, and assignments to shared namespace fields remain visible after the block ends.
+
+A filter after a bare test argument applies to the test result. `{{ 7 is equalto 7|int }}` renders `1`. Group an argument to apply a filter to it, as in `{{ 7 is equalto ('7'|int) }}`.
+
 Macros can capture extra positional arguments in `varargs` and extra keyword arguments in `kwargs` by reading those names in the body without declaring them. Otherwise, extra arguments raise `TypeError`. For example, `{% macro label() %}{{ varargs|join(',') }}{% endmacro %}{{ label('a', 'b') }}` renders `a,b`.
 
 ## Native templates
