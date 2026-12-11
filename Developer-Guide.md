@@ -22,7 +22,7 @@ PYTHONPATH=. python3 -S -m unittest discover -s tests
 python3.14t -X gil=0 -S tests/run_free_threaded.py
 ```
 
-The second command checks the actual GIL state before and after the suite. For a performance change, run the public benchmark with identical outputs and matched tool versions, data and cache conditions. The release workflow builds the universal wheel and sdist, verifies the artifacts contain the C sources, tests the installed wheel and publishes on a GitHub release or an explicitly enabled manual run.
+The second command checks the actual GIL state before and after the suite. For a performance change, run the public benchmark with identical outputs and matched tool versions, data and cache conditions. The release workflow builds the universal wheel and sdist, verifies the artifacts contain the C sources, tests the installed wheel and publishes on a GitHub release or an explicitly enabled manual run. Set `SOURCE_DATE_EPOCH` to emit archives with fixed timestamps for reproducible builds from the same source content.
 
 ## Maintain this wiki
 
