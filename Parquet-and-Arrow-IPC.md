@@ -29,7 +29,7 @@ Streaming can decode several small row groups concurrently and yields them in fi
 
 ## Write a shard
 
-`Parquet.save(path, rows, *, schema, row_group_size=1024, compression="none")` accepts an iterable of dictionaries. Give each field an explicit type: `bool`, `int32`, `int64`, `float32`, `float64`, `binary` or `string`. Use a one-element list for a list type and a nested dictionary for a struct. Fields are nullable. Empty lists and null lists retain distinct meanings. The writer uses PLAIN pages and publishes the finished file atomically. Select `compression="gzip"` for compressed output. Lower the group size to reduce writer memory.
+`Parquet.save(path, rows, *, schema, row_group_size=1024, compression="none")` accepts an iterable of dictionaries. Give each field an explicit type: `bool`, `int32`, `int64`, `float32`, `float64`, `binary` or `string`. Use a one-element list for a list type and a nested dictionary for a struct. Both loading and saving allow up to 32 physical schema levels below the root. A list adds two levels between the field and its element, and a struct adds one level between the field and each child. Saving rejects a deeper schema before replacing the destination. Fields are nullable. Empty lists and null lists retain distinct meanings. The writer uses PLAIN pages and publishes the finished file atomically. Select `compression="gzip"` for compressed output. Lower the group size to reduce writer memory.
 
 ## Read supported pages
 
