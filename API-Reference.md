@@ -4,7 +4,7 @@
 
 Examples use local files unless they name a provider. In signatures, `*` introduces keyword-only parameters and `limits=DEFAULT` means the immutable default `SafeTensors.TensorLimits()`.
 
-`import datashoal as ds` exposes the native entry points: `load`, `upload`, `Dataset`, `DownloadConfig` and the `Parquet`, `ArrowIPC` and `SafeTensors` namespaces. Use `from datashoal import hf_compat as hf` for the compatibility API, and `from datashoal import SafeTensors as st` for checkpoints. [Native extension ABI](Native-Extension-ABI)
+`import datashoal as ds` exposes the native entry points: `load`, `upload`, `Dataset`, `DownloadConfig`, `NativeExtensionError` and the `Parquet`, `ArrowIPC` and `SafeTensors` namespaces. Use `from datashoal import hf_compat as hf` for the compatibility API, and `from datashoal import SafeTensors as st` for checkpoints. [Native extension ABI](Native-Extension-ABI)
 
 - [Loading and cache policy](#loading-and-cache-policy)
 - [Hub files and Xet uploads](#hub-files-and-xet-uploads)
@@ -26,6 +26,7 @@ Use a path for local data or a repository ID and revision for cached artifacts. 
 | Signature | Usage and result |
 | --- | --- |
 | `ds.DownloadConfig(*, force=False)` | Pass `ds.DownloadConfig(force=True)` to refresh a remote artifact. An empty config permits a cache fill. |
+| `ds.NativeExtensionError` | A `RuntimeError` subclass. The first operation that needs the required C11 extension raises it when the extension cannot be compiled or loaded. The message contains the compiler or loader reason. Example: `except ds.NativeExtensionError as exc: print(exc)`. [Requirements](Installation-and-Quickstart) |
 | `ds.load(source, *, type, file=None, split=None, config='default', revision=None, download=False, token=None, provider='hf', limits=None)` | `ds.load(path, type="dataset")` returns a row stream for a file. `ds.load(["a.jsonl", "b.jsonl"], type="dataset")` streams an ordered list or tuple of local shards. Model files and complete snapshots return paths. A named HF dataset split returns a stream. Use `type="safetensors"` for an archive context manager. Default access is offline. |
 
 ## Hub files and Xet uploads

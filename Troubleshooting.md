@@ -14,7 +14,8 @@
 | Parquet raises a schema, compression or encoding error | Check the selected columns and the supported encodings. Zstandard needs Python 3.14+ with `compression.zstd`. Export supported types/encodings when necessary. |
 | A saved Arrow shard fails to open | Check whether it is an uncompressed IPC stream with supported field types. A `.arrow` extension alone does not identify the container or schema. |
 | Numeric buffer reads fail on nullable data | Use row reads to preserve nulls, or provide a flat numeric column containing a value in every row. |
-| Accelerated operations use the Python fallback | Read the first DataShoal warning. Check CPython, matching `Python.h` headers, a C11 compiler on `PATH`, `CC`, and access to the private JIT cache. Restart Python after correcting the cause. |
+| An operation raises `NativeExtensionError` | DataShoal requires its C11 extension and has no Python fallback. The message gives the compiler or loader reason. Check CPython, matching `Python.h` headers, a C11 compiler on `PATH` or in `CC`, and access to the private JIT cache (`DATASHOAL_JIT_CACHE`). Restart Python after correcting the cause. [Requirements](Installation-and-Quickstart) |
+| `import datashoal` raises `ImportError` about CPython | DataShoal supports only CPython 3.11 or newer. PyPy, GraalPy and other implementations cannot load the extension. |
 | An HF shim reports that a package is already imported | Install the shim before importing its downstream consumer, or call `datashoal.hf_compat` explicitly. |
 | Calibration samples differ across runs | Keep the source revision, shard order, transform and seed fixed. Iterating the same shared cursor from multiple threads distributes different rows to each caller. |
 

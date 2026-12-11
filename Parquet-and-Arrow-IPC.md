@@ -45,6 +45,6 @@ Projected reads and samples can skip unselected null, boolean and floating-point
 
 A projection reads batch metadata and the buffers for requested columns. Unselected column payloads are skipped. `take(n)` reads the needed buffers through the requested row, including only the required offsets and payload for the final partial batch.
 
-DataShoal decodes text and binary columns with its C11 accelerator when available. The Python path reads the same column types when compilation is unavailable.
+DataShoal decodes text and binary columns with its required C11 extension.
 
 `ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches through the final sampled row in each shard, and returns the requested rows in RNG order. If a selected shard has been replaced since the count pass, sampling raises `ValueError`. A count of zero returns an empty list before opening any shards. Negative counts raise `ValueError`.

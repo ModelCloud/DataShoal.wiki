@@ -4,11 +4,11 @@
 
 ## First use and cached builds
 
-The universal wheel and source distribution ship Python and C sources. Installing or importing DataShoal leaves the compiler idle. The first accelerated operation triggers a local build under CPython. Parquet codecs, Arrow text and binary columns, SafeTensors header preflight and POSIX bulk reads, and Xet hashing, chunking, and LZ4 decoding use that accelerator.
+The universal wheel and source distribution ship Python and C sources. Installing or importing DataShoal leaves the compiler idle. The first operation that needs the required native extension triggers a local build under CPython. Parquet codecs, Arrow text and binary columns, SafeTensors header preflight and POSIX bulk reads, and Xet hashing, chunking and LZ4 decoding all use the extension.
 
 Install a C11 compiler and development headers matching the running interpreter; on Windows use MSVC in a configured developer environment. Set `CC` to select the compiler. Set `DATASHOAL_JIT_CACHE` to choose a private cache directory. Relative compiler executable and cache paths are based on the process working directory at first use. The default is under `$XDG_CACHE_HOME/datashoal/jit` (normally `~/.cache/datashoal/jit`), or `LOCALAPPDATA` on Windows when set. The cache key includes sources, interpreter, ABI, architecture, compiler arguments and the discovered executable path. Changing which compiler `PATH` selects can trigger a rebuild. Concurrent first-use calls coordinate the build; later processes can load the completed artifact.
 
-If matching CPython headers or a working compiler is unavailable, DataShoal uses the slower Python implementations and logs the reason once per process. A failed extension load also uses the Python fallback. After fixing the reported issue, start a new Python process to retry.
+If matching CPython headers or a working compiler is unavailable, or the built extension fails to load, the first operation that needs it raises `datashoal.NativeExtensionError`. The message includes the compiler or loader reason. Later calls in the same process raise the same error without rebuilding. DataShoal has no Python fallback and no switch that selects Python code paths. Start a new Python process after fixing the cause. The repository keeps pure-Python implementations of the codecs only as test oracles that check the native results. [Developer guide](Developer-Guide#native-extension-and-python-oracles)
 
 ## Threads and memory
 

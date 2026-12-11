@@ -4,7 +4,7 @@
 
 DataShoal ships C sources. The running CPython builds a local extension with its own headers and extension suffix. The binary entry point is `PyInit__native(void)`, which initializes a Python module. DataShoal publishes no linkable C SDK, stable `abi3` binary, or tensor-pointer ownership interface. Applications use the [Python API](API-Reference). The tables below inventory the private Python-callable methods in that extension for maintainers diagnosing a codec or build.
 
-The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. If compilation fails, DataShoal logs a warning and uses Python implementations. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/main/datashoal/native/codec.c)
+The cache key includes the sources and interpreter/build configuration. A free-threaded build declares `Py_MOD_GIL_NOT_USED`. The extension is a required runtime dependency. If compilation or loading fails, the first operation that needs it raises `datashoal.NativeExtensionError` with the reason; there is no Python fallback. Keep cache binaries local to their build. [JIT configuration and cache](Runtime-and-Performance) · [C method table](https://github.com/ModelCloud/DataShoal/blob/main/datashoal/native/codec.c)
 
 All arguments below are positional. Byte counts and offsets use bytes. Callers supply validated sizes from the enclosing format. Returned Python objects follow Python ownership rules.
 
@@ -51,15 +51,18 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 
 ## Check the active interpreter
 
-Run this diagnostic where the JIT compiler is available. The public Parquet and SafeTensors APIs automatically dispatch to the available backend.
+Run this diagnostic to build or load the extension and exercise a few entry points. It raises `datashoal.NativeExtensionError` with the compiler or loader reason when the extension is unavailable. The public Parquet, Arrow, SafeTensors and Xet APIs always call the extension. Only the POSIX-only `wire_read` and `wire_map_private` have portable paths on Windows.
 
 ```python
 from datashoal._jit import native
 
 codec = native()
-if codec is not None:
-    payload = codec.pack_arrays(("shoal", "海"), True)
-    assert list(codec.byte_arrays(payload, 2, True)) == ["shoal", "海"]
-    assert len(codec.blake3_keyed(b"sample", bytes(32))) == 32
-    assert codec.wire_check_header(b"{}", 1, 1, 1) is None
+payload = codec.pack_arrays(("shoal", "海"), True)
+assert list(codec.byte_arrays(payload, 2, True)) == ["shoal", "海"]
+assert len(codec.blake3_keyed(b"sample", bytes(32))) == 32
+assert codec.wire_check_header(b"{}", 1, 1, 1) is None
 ```
+
+## Python oracles
+
+Most entry points above have a pure-Python reference implementation in the package. DataShoal uses these oracles only in tests. `datashoal._jit.oracles` exposes them under the native method names. Differential tests and `tests/fuzz_codecs.py` compare each oracle with the extension. `dense_lists`, `list_column`, `wire_read` and `wire_map_private` have no separate oracle. Parquet's streaming row assembler checks the first two, and the portable SafeTensors reads check the last two. [Developer guide](Developer-Guide#native-extension-and-python-oracles)

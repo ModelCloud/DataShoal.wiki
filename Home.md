@@ -21,7 +21,7 @@ DataShoal is a lightweight data ingestion and processing library for LLM modelin
 | Load files through ModelScope | [ModelScope](ModelScope) |
 | Migrate a consumer that imports HF Datasets or huggingface_hub | [Hugging Face compatibility](Hugging-Face-Compatibility) |
 | Understand compilation, performance or thread safety | [Runtime and performance](Runtime-and-Performance) |
-| Diagnose a cache miss, format error or slow fallback | [Troubleshooting](Troubleshooting) |
+| Diagnose a cache miss, format error or native build failure | [Troubleshooting](Troubleshooting) |
 | Test a change or maintain the documentation | [Developer guide](Developer-Guide) |
 
 For a calibration run, read and select rows first. Give GPT-QModel the resulting text, messages or token IDs for tokenization, packing and quantization. For a checkpoint, load the artifact path and pass that path to your model runtime.

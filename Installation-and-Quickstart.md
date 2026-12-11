@@ -12,7 +12,20 @@ python -m venv .venv
 python -m pip install .
 ```
 
-The runtime uses LogBar for logging and PyPcre for regular expressions. DataShoal requires CPython 3.11 or newer, including free-threaded builds. The source build rejects other interpreters. Installers may accept the prebuilt universal wheel on other interpreters because its tag describes the source artifact. The runtime checks for CPython when importing DataShoal. For native acceleration, install matching CPython development headers and put a C11 compiler on PATH. DataShoal builds and caches its accelerator on first use. Replacing the compiler at its existing path invalidates the build key. When the accelerator is unavailable, the Python implementations take over and DataShoal logs the reason once per process. Reading local JSONL works without a compiler, credentials, or a network connection.
+The runtime uses LogBar for logging and PyPcre for regular expressions. DataShoal requires CPython 3.11 or newer, including free-threaded builds. The source build rejects other interpreters. Installers may accept the prebuilt universal wheel on other interpreters because its tag describes the source artifact. Importing DataShoal on another implementation raises `ImportError`.
+
+DataShoal requires its C11 native extension. The packages ship C sources, and DataShoal never distributes compiled binaries. Before first use, install these:
+
+| Requirement | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| C11 compiler on `PATH`, or named in `CC` | `gcc` or `clang` (for example `build-essential`) | Xcode Command Line Tools (`xcode-select --install`) | MSVC `cl` in a configured developer environment |
+| CPython development headers (`Python.h`) for the running interpreter | `python3-dev` or `python3.X-dev`. Builds from python.org, uv and pyenv include them. | Included with python.org, Homebrew, uv and pyenv builds | Included with python.org builds |
+
+The first operation that needs the extension compiles it and caches it per user, interpreter ABI and compiler. Replacing the compiler at its existing path invalidates the build key. If the extension cannot be built or loaded, that operation raises `datashoal.NativeExtensionError` with the compiler or loader reason. DataShoal has no Python fallback. Fix the cause and restart Python. Some operations never use the extension, such as reading local JSONL. They work without a compiler, credentials or a network connection. Check the build ahead of time with:
+
+```sh
+python -c "from datashoal._jit import native; print(native().__file__)"
+```
 
 ```python
 from pathlib import Path
