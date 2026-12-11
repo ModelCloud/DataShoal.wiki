@@ -210,7 +210,7 @@ Install PyTorch to enable st.index, `from datashoal import torch_ranges as tr` a
 | `tr.TensorRef.load(*, rows=None, device='cpu', limits=None)` | `idx["x"].load(rows=(0, 1))` reads a leading-dimension range on the requested device. limits=None uses the limits the index was built with. Use indexed references so shard identity is verified. |
 | `tr.TensorRef.dtype` | `idx["x"].dtype` returns the corresponding runtime dtype or raises for unsupported types. |
 | `tr.TensorRef.shape` | `idx["x"].shape` equals the dimensions of a full `idx["x"].load()` in PyTorch elements. [Packed shapes and slicing](SafeTensors#reading-a-slice) |
-| `hf.safe_open(filename, framework='pt', device='cpu')` | `with hf.safe_open(path) as h: ...` opens a targeted `safetensors.safe_open`-style handle. Importing hf_compat does not import PyTorch; this call does. |
+| `hf.safe_open(filename, framework='pt', device='cpu')` | `with hf.safe_open(path) as h: ...` opens a targeted `safetensors.safe_open`-style handle. Keys and metadata come from the same validated layout. Importing hf_compat does not import PyTorch; this call does. |
 | `h.keys()` | `h.keys()` lists tensor names. |
 | `h.metadata()` | `h.metadata()` returns a detached metadata dictionary or None. |
 | `h.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
