@@ -110,7 +110,7 @@ Materialized datasets own their rows. Integer indexing returns a row, string ind
 
 | Signature | Usage and result |
 | --- | --- |
-| `hf.load_dataset(path, name=None, *, split=None, streaming=False, data_files=None, revision='main', local_only=True, token=None, readers=None)` | `hf.load_dataset("json", data_files={"train": path}, split="train")` selects one split. Set streaming=True for a repeatable stream. Multiple splits without a selection return a split mapping. |
+| `hf.load_dataset(path, name=None, *, split=None, streaming=False, data_files=None, revision='main', local_only=True, token=None, readers=None)` | `hf.load_dataset("json", data_files={"train": path}, split="train")` selects one split. Set streaming=True for a repeatable stream. A partial percentage slice such as `train[:10%]` counts rows and then reads the prefix without buffering the whole split. Multiple splits without a selection return a split mapping. |
 | `hf.Dataset(rows)` | `hf.Dataset([{"x": 1}])` creates a materialized dataset. Read its column_names property for the field list. |
 | `hf.Dataset.from_list(rows)` | `hf.Dataset.from_list([{"x": 1}])` copies input rows. |
 | `hf.Dataset.from_dict(columns)` | `hf.Dataset.from_dict({"x": [1, 2]})` builds rows from equal-length columns. |
