@@ -214,7 +214,7 @@ Install PyTorch to enable st.index, `from datashoal import torch_ranges as tr` a
 | `h.keys()` | `h.keys()` lists tensor names. |
 | `h.metadata()` | `h.metadata()` returns a detached metadata dictionary or None. |
 | `h.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
-| `h.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, s[0:2] reads leading rows, and s[0] reads one row and removes the leading dimension. General indexing materializes the tensor before indexing. |
+| `h.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, s[0:2] reads leading rows, and s[0] reads one row and removes the leading dimension. Basic trailing indices such as s[0:2, 1] apply after reading only the leading row range. General indexing materializes the tensor before indexing. |
 
 TensorRef fields are name, path, wire, identity and limits. Its wire.nbytes and is_floating properties describe the source range. Read the [mapping lifetime and copy budgets](SafeTensors#indexed-pytorch-reads) before keeping views across checkpoint replacement.
 
