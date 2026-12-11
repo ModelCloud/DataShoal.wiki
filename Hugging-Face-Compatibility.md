@@ -10,8 +10,8 @@ Use `from datashoal import hf_compat` to call the HF-style operations needed for
 
 `hf_compat.load_dataset(path, name=None, *, split=None, streaming=False, data_files=None, revision="main", local_only=True, token=None, readers=None)`
 
-- For explicit shards, use a format such as `"json"`, `"parquet"`, `"arrow"`, `"csv"` or `"text"` and supply `data_files` as a path, ordered sequence or split-to-paths mapping. A single file path also works as `path`.
-- For a local directory, supply `split` and optionally a config name. DataShoal discovers sorted split shards or follows the file sequence from a saved split’s `state.json`.
+- For explicit shards, use a format such as `"json"`, `"parquet"`, `"arrow"`, `"csv"` or `"text"` and supply `data_files` as a path, ordered sequence or split-to-paths mapping. A single file path also works as `path`. An explicit format resolves relative `data_files` from the working directory when the load is constructed. An explicit directory path resolves relative `data_files` inside that directory.
+- For a local directory, supply `split` and optionally a config name. DataShoal discovers sorted split shards in the selected config directory or its conventional `data/` subdirectory, or follows the file sequence from a saved split’s `state.json`.
 - For a Hub dataset, pass a repository ID, config and split. Set `local_only=False` for remote access. Explicit repository-relative `data_files` are resolved at one commit.
 - `split="train[:128]"` selects an integer prefix. `"train[:10%]"` selects the nearest whole number of rows, rounding ties to even. For a streaming slice between 0% and 100%, each iteration counts the split in one pass and reopens it to yield the prefix. Use a repeatable source that stays stable across both passes. A 0% slice reads no rows, and a 100% slice reads the full split directly.
 - A selected split or single file returns a `Dataset` or `IterableDataset`. A multi-split load without a selected split returns `DatasetDict` or `IterableDatasetDict`. Both mappings implement split-wide `map` and `filter`.

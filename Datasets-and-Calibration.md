@@ -17,7 +17,7 @@ CSV shards may start with a UTF-8 signature and blank records before their heade
 
 Text formats accept outer gzip compression. Outer Zstandard compression requires Python 3.14+ with `compression.zstd`. Binary shards use their internal compression. Register a custom reader per call with `hf_compat.load_dataset(..., readers={".extension": function})`; the function receives a local path and yields row dictionaries.
 
-For an object-per-line `.json` stream from a named pipe, pass the pipe path as `data_files` to `hf_compat.load_dataset("json", data_files=pipe, split="train", streaming=True)`. Start a writer for each pass.
+For an object-per-line `.json` stream from a named pipe, pass the pipe path as `data_files` to `hf_compat.load_dataset("json", data_files=pipe, split="train", streaming=True)`. Start a writer for each pass. A single named pipe with a supported text-shard suffix can also be passed to `load(pipe, type="dataset")`. Relative local shard paths are bound when the dataset is loaded.
 
 ## Select rows for GPT-QModel
 
