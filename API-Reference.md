@@ -62,6 +62,8 @@ It accepts an exact `str` with up to 1 MiB of UTF-8, 32,768 source segments, 65,
 
 `datashoal.chat_templates.ChatTemplate(source).render(**data)` renders a checkpoint template with plain input data. A loop's `else` block runs when no iteration finishes the body, including when every iteration reaches `continue` or the first iteration reaches `break`.
 
+The `first` and `last` filters read a single endpoint from strings, sequences, ranges, and dictionaries without building an intermediate list. For dictionaries they return the first or last key in insertion order. Empty or missing values produce an undefined result.
+
 Macros can capture extra positional arguments in `varargs` and extra keyword arguments in `kwargs` by reading those names in the body without declaring them. Otherwise, extra arguments raise `TypeError`. For example, `{% macro label() %}{{ varargs|join(',') }}{% endmacro %}{{ label('a', 'b') }}` renders `a,b`.
 
 ## Native templates
