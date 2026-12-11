@@ -58,6 +58,12 @@ Unary signs apply after attribute, subscript, and call expressions and before fi
 
 It accepts an exact `str` with up to 1 MiB of UTF-8, 32,768 source segments, 65,536 expression tokens, and bounded bracket, expression, and block depth. Invalid or unsupported syntax raises `ValueError`. The C11 and Python scanners feed the same grammar and produce identical trees.
 
+### Chat template rendering
+
+`datashoal.chat_templates.ChatTemplate(source).render(**data)` renders a checkpoint template with plain input data. A loop's `else` block runs when no iteration finishes the body, including when every iteration reaches `continue` or the first iteration reaches `break`.
+
+Macros can capture extra positional arguments in `varargs` and extra keyword arguments in `kwargs` by reading those names in the body without declaring them. Otherwise, extra arguments raise `TypeError`. For example, `{% macro label() %}{{ varargs|join(',') }}{% endmacro %}{{ label('a', 'b') }}` renders `a,b`.
+
 ## Native templates
 
 `from datashoal.templates import Template` exposes a subset of Jinja2 for data-only source and plain-text generation. Its C11 and Python implementations support the same subset.
