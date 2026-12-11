@@ -4,7 +4,7 @@
 
 Full signatures and usage: [Parquet and Arrow](API-Reference#parquet-and-arrow).
 
-Use `Parquet.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider="hf")` for top-level projection. Pass a local path, or a repository ID with `file=` to resolve a cached repository shard as [`load()`](Loading-Reference) does. Iteration and `take` stream rows. `take(n)` schedules only the row groups needed for the prefix and builds only the requested row dictionaries. The native assembler also limits nested list and struct creation to the requested prefix. A page that contains selected rows may still require full decoding. Serial streaming assembles a large row group in chunks of up to 1,024 row dictionaries. `collect()` materializes the result in order. For large multi-group shards it uses mapping windows up to 32 MiB and up to four workers with the GIL enabled or 16 with the GIL disabled. Streaming uses 8 MiB mapping windows. Projection lets a text-only calibration job skip nested message columns. The parallel-work threshold is based on the projected columns.
+Use `Parquet.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider="hf")` for top-level projection. Pass a local path, or a repository ID with `file=` to resolve a cached repository shard as [`load()`](Loading-Reference) does. Iteration and `take` stream rows. `take(n)` schedules only the row groups needed for the prefix and builds only the requested row dictionaries. The native assembler also limits nested list and struct creation to the requested prefix. A page that contains selected rows may still require full decoding. Serial streaming assembles a large row group in chunks of up to 1,024 row dictionaries. `collect()` materializes the result in order. For large multi-group shards it uses up to four workers with the GIL enabled or 16 with the GIL disabled. Projection lets a text-only calibration job skip nested message columns. The parallel-work threshold is based on the projected columns.
 
 ```python
 from pathlib import Path
@@ -21,11 +21,11 @@ with TemporaryDirectory() as tmp:
     assert [i for page in Parquet.load_buffers(path, "id") for i in page] == [1, 2]
 ```
 
-## Mapping lifetime
+## Reading and file lifetime
 
-Local Parquet and Arrow streams use read-only mappings of up to 8 MiB. Independent cursors share a window while they need it. On POSIX with CPython 3.13 or later, the shared source descriptor supports the windows without duplicating a descriptor for each one. Moving past a window or closing its final cursor releases that mapping. Rows and typed page buffers own their backing data and stay valid after close. Use immutable input files or publish replacements atomically. Parquet and Arrow readers require regular files and reject named pipes. A Parquet save binds its destination before consuming the supplied rows. Truncating a live mapped file in place can invalidate operating-system mappings.
+Local Parquet and Arrow streams read the shard with positional reads (`pread`, or a locked seek and read on Windows) on one shared descriptor; they do not memory-map it. Independent cursors keep their own positions. Rows and typed page buffers own their backing data and stay valid after close. Use immutable input files or publish replacements atomically. If another process truncates or rewrites a shard in place while it is being read, the next short read raises `ValueError` ("Binary shard truncated while reading") instead of ending the stream early or crashing the interpreter. Parquet and Arrow readers require regular files and reject named pipes. A Parquet save binds its destination before consuming the supplied rows.
 
-Streaming can decode several small row groups concurrently and yields them in file order. It reads large groups serially. Streaming bounds read-ahead, while the memory needed to decode one page or assemble one row still depends on its contents. Full collection retains every returned Python row. Closing a cursor early cancels queued work and waits for active readers to release their windows.
+Streaming can decode several small row groups concurrently and yields them in file order. It reads large groups serially. Streaming bounds read-ahead, while the memory needed to decode one page or assemble one row still depends on its contents. Full collection retains every returned Python row. Closing a cursor early cancels queued work and waits for active readers to finish.
 
 ## Write a shard
 
