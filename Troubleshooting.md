@@ -8,7 +8,7 @@
 | A filename opens but the whole snapshot fails offline | A single completed file can be useful even in a partial snapshot. A whole snapshot needs a complete inventory and its files. Load by filename or permit one complete snapshot download. |
 | A split yields its first rows then fails offline | A cached Viewer prefix can end before the dataset does. Fetch the required pages with network permission or select complete source shards. |
 | Directory upload raises a filesystem error during traversal | Check that the process can read and search the directories in the source tree, then retry. |
-| Refresh or upload raises `PermissionError` | Check `HF_HUB_OFFLINE`. A force refresh and an upload both need network access. |
+| Refresh or upload raises `PermissionError` | Check `HF_HUB_OFFLINE`, and `TRANSFORMERS_OFFLINE` when `HF_HUB_OFFLINE` is unset. A force refresh and an upload both need network access. |
 | The Viewer reports partial data or truncated cells | Use a source shard by filename to read original cell contents. |
 | A local directory with `split=` fails | Pass a list of its shards to `load(shards, type="dataset")`, or use `hf_compat.load_dataset(directory, split="train")`. |
 | Parquet raises a schema, compression or encoding error | Check the selected columns and the supported encodings. Zstandard needs Python 3.14+ with `compression.zstd`. Export supported types/encodings when necessary. |

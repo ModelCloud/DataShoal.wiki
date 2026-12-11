@@ -29,7 +29,7 @@ Viewer rows are fetched in pages of up to 100 on iteration. Missing later pages 
 | `HF_DATASETS_CACHE` | Dataset-cache root; defaults to `$HF_HOME/datasets`. |
 | `HF_DATASETS_DOWNLOADED_DATASETS_PATH` | Overrides the Viewer response directory, normally `$HF_DATASETS_CACHE/downloads`. |
 | `HF_TOKEN` or `token=` | Credential for private or gated HF repositories. An explicit token takes precedence. |
-| `HF_HUB_OFFLINE=1` | Enforces offline reads, including when download permission was supplied, and blocks uploads. |
+| `HF_HUB_OFFLINE=1` | Enforces offline reads, including when download permission was supplied, and blocks uploads. As in `huggingface_hub`, `TRANSFORMERS_OFFLINE=1` has the same effect when `HF_HUB_OFFLINE` is unset or empty. |
 
 Hub files use `models--ORG--REPO` or `datasets--ORG--REPO` directories containing `refs/`, `blobs/`, and `snapshots/<commit>/`. Newly fetched content is checked against the advertised size and digest before publication. When symlink creation is unavailable, DataShoal verifies a copy of the cached blob and publishes it atomically as a regular file in the snapshot. If the cached blob fails verification during a permitted online download, DataShoal fetches and verifies a replacement before retrying the snapshot copy. Regular snapshots use disk space for both the blob and snapshot copy. Viewer JSON responses use URL-hashed filenames and metadata sidecars in the downloads cache. Materialized HF Datasets Arrow caches have a different layout.
 
