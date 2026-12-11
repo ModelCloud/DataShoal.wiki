@@ -62,6 +62,6 @@ with hf_compat.safe_open("model.safetensors", framework="pt") as handle:
     assert handle.get_slice("scale")[0].tolist() == [1.0, 2.0]
 ```
 
-Each `get_tensor` maps only that tensor's bytes. `get_slice(name)[start:stop]` reads leading rows. A plain integer index reads one leading row and removes that dimension. Negative indices count from the end. General indexing materializes the tensor first. Only `framework="pt"` is supported. [Indexed PyTorch reads](SafeTensors#indexed-pytorch-reads)
+Each `get_tensor` maps only that tensor's bytes. `get_slice(name)[start:stop]` reads leading rows. A plain integer index reads one leading row and removes that dimension. Negative indices count from the end. Leading row selections with more slice indices than tensor dimensions raise `IndexError`. General indexing materializes the tensor first. Only `framework="pt"` is supported. [Indexed PyTorch reads](SafeTensors#indexed-pytorch-reads)
 
 [Native stream semantics](Datasets-and-Calibration) · [Hub cache paths](Hub-and-Caches)
