@@ -8,7 +8,7 @@ Full signatures and usage: [Dataset streams](API-Reference#dataset-streams).
 
 | Shard | Row representation |
 | --- | --- |
-| JSONL or JSON | One object per nonblank line, or a top-level array of objects for `.json`. Nested messages, IDs and masks retain their structure. |
+| JSONL or JSON | One object per nonblank line, or a top-level array of objects for `.json`. Nested messages, IDs and masks retain their structure. The array reader can report a syntax error as soon as it has enough input to identify it. |
 | UTF-8 text | One `{"text": line}` per line, including empty lines. |
 | CSV | A dictionary of strings using distinct, nonempty headers. Field counts must match. |
 | Parquet or Arrow IPC | Typed row values; see [binary formats](Parquet-and-Arrow-IPC). |
