@@ -14,7 +14,7 @@ Use `load(..., type="model")` for a snapshot path, `file=` for an individual art
 | Whole snapshot | A version-1 `trees/<commit>.json` file inventory and a snapshot containing every inventoried file at the recorded size. |
 | Named split | A complete, unambiguous sequence of conventionally named shards at the pinned revision, or cached Dataset Viewer pages for that config and split. Arrow IPC shards such as `train.arrow` are eligible when stored without an outer gzip or Zstandard wrapper. |
 
-For source split discovery, names include `train.parquet`, `train.jsonl.gz` and `train-00000-of-00002.parquet`. DataShoal checks the config directory, its `data` directory, or `data/<config>`; for the default config it also checks the root and `data`. Explicit `file=` avoids guessing when a repository has multiple possible sources.
+For source split discovery, names include `train.parquet`, `train.jsonl.gz` and `train-00000-of-00002.parquet`, plus the fingerprinted `train-00000-of-00002-0123456789abcdef.parquet` that older `datasets` `push_to_hub` releases wrote. DataShoal checks the config directory, its `data` directory, or `data/<config>`; for the default config it also checks the root and `data`. Explicit `file=` avoids guessing when a repository has multiple possible sources.
 
 Ordinary cache-first named-split loading can also use a standard Hugging Face snapshot with no DataShoal tree inventory. DataShoal looks for one conventional shard layout at the pinned commit. For a numbered layout, every advertised index must exist. When the snapshot has an inventory, DataShoal checks the shard names and sizes against it before reusing those rows.
 
