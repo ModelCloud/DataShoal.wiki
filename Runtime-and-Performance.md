@@ -78,6 +78,16 @@ Pass `--workdir` to the SafeTensors benchmark to choose the filesystem. Pass `--
 
 The template benchmark compares byte-identical output for 810 CUDA declarations using DataShoal's C11 and Python backends and Jinja2. It parses the template once per backend before timing and reports the median of 101 renders in a fixed randomized order.
 
+### Source-template compilation
+
+Run `PYTHONPATH=. python benchmarks/templates.py` with DataShoal and Jinja2
+installed. The compile table measures 500 and 4,000 substitutions with either
+an ASCII or non-ASCII literal before every tag. It reports the median of seven
+runs of ten compilations per backend in milliseconds per template. The C11
+accelerator is loaded before timing. The Python fallback scans UTF-8 using byte
+offsets, so it can resume after a tag without re-counting preceding Unicode
+characters. [README results](https://github.com/ModelCloud/DataShoal#source-template-compilation)
+
 ### Parquet projection, numeric reads and writes
 
 With the same environment and downloaded chat shard, run `HF_HUB_OFFLINE=1 python benchmarks/parquet.py llm.parquet --runs 51`. Each value is the median of 51 timed operations in one process after warm-up, with implementation order randomized each round. The script also generates 250,000 integer IDs and checks agreement on both Python rows and NumPy arrays. In this comparison the HF streaming reader collects its batches into the requested full output. Both writers use uncompressed Parquet with 1,000 rows per group. [README results](https://github.com/ModelCloud/DataShoal#parquet-projection-numeric-reads-and-writes)
