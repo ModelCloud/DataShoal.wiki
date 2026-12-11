@@ -64,7 +64,7 @@ It accepts an exact `str` with up to 1 MiB of UTF-8, 32,768 source segments, 65,
 
 The `first` and `last` filters read a single endpoint from strings, sequences, ranges, and dictionaries without building an intermediate list. For dictionaries they return the first or last key in insertion order. Empty or missing values produce an undefined result.
 
-The `attr` filter reads supported attributes and methods. It yields an
+The `attr` filter reads supported attributes and methods. Pass the name positionally or as `name=`. It yields an
 undefined value for ordinary dictionary keys. Use `row['content']` or
 `row.content` to read a dictionary key.
 
@@ -72,7 +72,7 @@ Assignments inside a loop's `else` block, a filter block, or a captured `set` bl
 
 A filter after a bare test argument applies to the test result. `{{ 7 is equalto 7|int }}` renders `1`. Group an argument to apply a filter to it, as in `{{ 7 is equalto ('7'|int) }}`.
 
-Unfiltered loops can iterate ranges, strings, lists, and tuples directly. Loop metadata such as `loop.length` and `loop.nextitem` remains available on those inputs. The `sameas` test observes aliases between snapshotted input containers. A namespace created by `namespace()` has namespace fields and returns false for `is mapping`. The `trim` filter accepts an optional `chars` argument.
+Unfiltered loops can iterate ranges, strings, lists, and tuples directly. Loop metadata such as `loop.length` and `loop.nextitem` remains available on those inputs. Inline loop predicates and the `map`, `select`, `reject`, `selectattr`, and `rejectattr` filters evaluate as their results are consumed. Filter iterators are single-use. Loop length and reverse indices may consume the remaining filtered values, and next-item or last-item queries check one matching value ahead. The `sameas` test observes aliases between snapshotted input containers. A namespace created by `namespace()` has namespace fields and returns false for `is mapping`. The `trim` filter accepts an optional `chars` argument.
 
 Macros can capture extra positional arguments in `varargs` and extra keyword arguments in `kwargs` by reading those names in the body without declaring them. Otherwise, extra arguments raise `TypeError`. For example, `{% macro label() %}{{ varargs|join(',') }}{% endmacro %}{{ label('a', 'b') }}` renders `a,b`.
 
