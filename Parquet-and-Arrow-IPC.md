@@ -39,7 +39,7 @@ The reader handles V1 and V2 pages, PLAIN and dictionary values, RLE booleans, n
 
 ## Saved Hugging Face Arrow streams
 
-`ArrowIPC.load(source, *, file=None, columns=None, ...)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
+`ArrowIPC.load(source, *, file=None, columns=None, ...)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. Null binary and UTF-8 slots return `None` without interpreting the bytes in those slots. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
 
 Projected reads and samples can skip unselected half-, single-, and double-precision floating-point columns. Request only column types supported for decoding.
 

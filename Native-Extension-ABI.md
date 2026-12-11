@@ -31,7 +31,7 @@ All arguments below are positional. Byte counts and offsets use bytes. Callers s
 
 | Method | Use and result |
 | --- | --- |
-| `arrow_values(offsets, payload, width, text)` | Decode a column from immutable byte buffers and 4- or 8-byte little-endian offsets. Returns a list of strings when `text` is true or byte strings otherwise. |
+| `arrow_values(offsets, payload, width, text, validity=None)` | Decode a column from immutable byte buffers and 4- or 8-byte little-endian offsets. Returns strings when `text` is true or byte strings otherwise. An optional immutable validity buffer provides one least-significant-bit-first bit per row. Cleared bits produce `None` without interpreting the corresponding payload bytes. |
 
 ## Xet codecs
 
