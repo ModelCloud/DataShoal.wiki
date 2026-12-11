@@ -180,7 +180,8 @@ Install PyTorch to enable st.index, `from datashoal import torch_ranges as tr` a
 | `tr.TensorRef.dtype` | `idx["x"].dtype` returns the corresponding runtime dtype or raises for unsupported types. |
 | `tr.TensorRef.shape` | `idx["x"].shape` equals the dimensions of a full `idx["x"].load()` in PyTorch elements. [Packed shapes and slicing](SafeTensors#reading-a-slice) |
 | `hf.safe_open(filename, framework='pt', device='cpu')` | `with hf.safe_open(path) as h: ...` opens a targeted `safetensors.safe_open`-style handle. Keys and metadata come from the same validated layout. Importing hf_compat does not import PyTorch; this call does. |
-| `h.keys()` | `h.keys()` lists tensor names. |
+| `h.keys()` | `h.keys()` lists tensor names, sorted like `safetensors`. |
+| `h.offset_keys()` | `h.offset_keys()` lists tensor names in payload order. |
 | `h.metadata()` | `h.metadata()` returns a detached metadata dictionary or None. |
 | `h.get_tensor(name)` | `h.get_tensor("x")` reads one tensor. |
 | `h.get_slice(name)` | `s = h.get_slice("x")`; s.get_shape() returns logical dimensions, s.get_dtype() returns the wire dtype, s[0:2] reads leading rows, and s[0] reads one row and removes the leading dimension. Basic trailing indices such as s[0:2, 1] apply after reading only the leading row range. General indexing materializes the tensor before indexing. |

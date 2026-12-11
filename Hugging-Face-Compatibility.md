@@ -49,7 +49,7 @@ The shim exposes the classes and functions listed on this page. Consumers using 
 
 ## SafeTensors handle
 
-`hf_compat.safe_open(filename, framework="pt", device="cpu")` follows the `safetensors.safe_open` spelling for code that reads a local shard by name. It requires PyTorch; importing `hf_compat` does not import it. No `safetensors` import shim is installed, so call it through `hf_compat`. The handle is a context manager with `keys()`, `metadata()`, `get_tensor(name)` and `get_slice(name)`.
+`hf_compat.safe_open(filename, framework="pt", device="cpu")` follows the `safetensors.safe_open` spelling for code that reads a local shard by name. It requires PyTorch; importing `hf_compat` does not import it. No `safetensors` import shim is installed, so call it through `hf_compat`. The handle is a context manager with `keys()` (names sorted, like `safetensors`), `offset_keys()` (names in payload order), `metadata()`, `get_tensor(name)` and `get_slice(name)`.
 
 The handle records keys and metadata from a single validated checkpoint layout. Reopen the handle after replacing a checkpoint. Tensor reads verify the shard still matches the layout captured when the handle opened.
 
