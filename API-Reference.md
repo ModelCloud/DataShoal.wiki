@@ -35,7 +35,7 @@ Uploads require an existing repository and a write token. [Feature guide](Xet-an
 
 | Signature | Usage and result |
 | --- | --- |
-| `ds.upload(source, repo, *, type, file=None, revision=None, message='Upload with DataShoal', token=None)` | `ds.upload("weights", "org/model", type="model", file="v1")` uploads a local file or directory in one commit and returns its ID. revision=None targets main. Directory traversal errors are raised before any Hub requests. |
+| `ds.upload(source, repo, *, type, file=None, revision=None, message='Upload with DataShoal', token=None)` | `ds.upload("weights", "org/model", type="model", file="v1")` uploads a local file or directory in one commit and returns its ID. revision=None targets main. Directory traversal errors are raised before any Hub requests. If all non-ignored files were already present with matching Xet content, the call returns the existing commit ID. |
 
 | Signature | Usage and result |
 | --- | --- |
