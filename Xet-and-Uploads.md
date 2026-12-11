@@ -4,7 +4,7 @@
 
 Full signatures and usage: [Hub files and Xet uploads](API-Reference#hub-files-and-xet-uploads).
 
-For a large model weight or dataset shard on the Hugging Face Hub, use the same `load()` call as for a small metadata file. DataShoal resolves the pinned repository metadata, obtains reconstruction information for Xet-backed content, and reads the signed byte ranges from content-addressed storage. It streams multipart range bodies by their `Content-Range` headers and reads only the selected chunks from coalesced responses. It reconstructs the requested file and verifies its size and SHA-256 before publishing the blob to the local cache. Ordinary Git files use the Hub resolve endpoint and Git blob digest.
+For a large model weight or dataset shard on the Hugging Face Hub, use the same `load()` call as for a small metadata file. DataShoal resolves the pinned repository metadata, obtains reconstruction information for Xet-backed content, and reads the signed byte ranges from content-addressed storage. It streams multipart range bodies by their `Content-Range` headers and reads only the selected chunks from coalesced responses. It reconstructs the requested file in 8 MiB windows and verifies its size and SHA-256 before publishing the blob to the local cache. Each window may transfer and retain at most 128 MiB of range bytes and decoded chunks. A plan exceeding either budget raises `ValueError` before further chunks are decoded. Ordinary Git files use the Hub resolve endpoint and Git blob digest.
 
 ## Publish to an existing repository
 
