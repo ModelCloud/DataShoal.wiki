@@ -29,6 +29,10 @@ All four accept keyword options `cache_dir`, `token`, `local_files_only=True`, a
 
 ## Reuse an SDK cache
 
-The cache root is chosen from `cache_dir`, `MODELSCOPE_CACHE`, `MS_CACHE_HOME`, then `~/.cache/modelscope`. Files live under `{models,datasets}/owner--repo/snapshots/revision`. A single SDK-cached file can open offline. DataShoal requires its repository inventory before declaring a complete snapshot. An initial online snapshot load can populate the inventory and reuse matching files. New downloads are verified against the listed size and SHA-256. For native forced refresh use `download=DownloadConfig(force=True)`.
+The cache root is chosen from `cache_dir`, `MODELSCOPE_CACHE`, `MS_CACHE_HOME`, then `~/.cache/modelscope`. DataShoal can reuse existing files under `{models,datasets}/owner--repo/snapshots/revision`. A single SDK-cached file can open offline. DataShoal requires its repository inventory before declaring a complete snapshot. An initial online snapshot load can populate the inventory and reuse matching files. New downloads are verified against the listed size and SHA-256. For native forced refresh use `download=DownloadConfig(force=True)`.
+
+A successful full refresh publishes an independent directory with exactly the new inventory under `{models,datasets}/owner--repo/datashoal-snapshots/`. Offline reads keep using the previous snapshot until all downloads pass validation. Previously returned paths remain readable after a later refresh. The cache retains old generations because callers may still hold those paths.
+
+A forced refresh with `file=` updates that file's offline lookup. The existing full snapshot stays available until the next successful full refresh.
 
 [Loading reference](Loading-Reference) · [Troubleshooting](Troubleshooting)

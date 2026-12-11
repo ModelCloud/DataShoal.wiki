@@ -142,7 +142,7 @@ Cache resolution defaults to local files. Shim installation changes process-wide
 
 ## ModelScope compatibility
 
-Import `from datashoal import modelscope_compat as ms`. All four calls return string paths. A cache miss raises FileNotFoundError with local_files_only=True. Set it to False to permit transfers. [Feature guide](ModelScope)
+Import `from datashoal import modelscope_compat as ms`. All four calls return string paths. A cache miss raises FileNotFoundError with local_files_only=True. Set it to False to permit transfers. Native forced snapshot refresh publishes a new path after all files pass validation. [Feature guide](ModelScope)
 
 | Signature | Usage and result |
 | --- | --- |
