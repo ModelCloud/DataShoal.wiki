@@ -95,7 +95,7 @@ with st.load("model.safetensors", limits=st.TensorLimits(max_materialized_bytes=
 
 The process caches up to 64 validated layouts with a collective budget of 32 MiB of estimated retained Python memory. The estimate includes decoded descriptors, shapes, names, and metadata. If one layout exceeds the budget, the call still returns it without adding it to the cache.
 
-Inspect a local shard and stream a range of leading rows into a new archive. This path works with Python alone and preserves the stored dtype.
+Inspect a local shard and stream a range of leading rows into a new archive. Layouts and indexes retain the source location resolved at construction. This path works with Python alone and preserves the stored dtype.
 
 ```python
 from datashoal import SafeTensors as st
@@ -107,6 +107,8 @@ st.save("subset.safetensors", {"embedding": layout.select("embedding", rows=(16,
 The range is half-open and uses the leading dimension of the stored shape. For packed dtypes, both endpoints must land on byte boundaries. In a one-dimensional F4 tensor with stored shape `(8,)`, `rows=(2, 6)` selects four F4 values and copies the two corresponding payload bytes.
 
 Pass `durable=True` to flush and sync the output file before atomic replacement. For applications that stream payloads from several formats, `st.wire.encode_header(specs, metadata=...)` builds a validated header from ordered `(name, dtype, shape, byte_count)` entries.
+
+Use `archive.torch(name, device="meta")` for a shape-and-dtype-only PyTorch tensor. Meta reads use the validated header without loading payload bytes or charging the materialization budget.
 
 ## Indexed PyTorch reads
 

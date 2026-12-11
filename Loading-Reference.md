@@ -15,7 +15,7 @@ Full signatures and usage: [Loading and cache policy](API-Reference#loading-and-
 | SafeTensors file or model repository with `file=`, using `type="safetensors"` | Context manager for reading one tensor archive. The specialized `SafeTensors.load(source, ...)` selects this mode automatically. An optional `SafeTensors.TensorLimits` sets its resource budgets. |
 | HF dataset repository with `split=` | Repeatable native `Dataset` for that named split |
 
-Choose `type="model"`, `type="dataset"` or `type="safetensors"`. Use an existing local path, a `Path` to an intended local file, or a repository ID. A missing `Path` raises `FileNotFoundError`. `file` is a relative path inside the directory or repository. `split` selects a Hub dataset split and is mutually exclusive with `file`. For several local shards, pass an ordered list of paths without `file` or `split`; for local split discovery, use [hf_compat.load_dataset](Hugging-Face-Compatibility).
+Choose `type="model"`, `type="dataset"` or `type="safetensors"`. Use an existing local path, a `Path` to an intended local file, or a repository ID. A missing `Path` raises `FileNotFoundError`. A local load binds a relative path to the working directory at lookup, including for lazy row streams and archive context managers. `file` is a relative path inside the directory or repository. `split` selects a Hub dataset split and is mutually exclusive with `file`. For several local shards, pass an ordered list of paths without `file` or `split`; for local split discovery, use [hf_compat.load_dataset](Hugging-Face-Compatibility).
 
 | Download argument | Behavior |
 | --- | --- |
