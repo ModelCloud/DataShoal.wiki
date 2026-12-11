@@ -53,4 +53,4 @@ assert list(even.batches(2)) == [[{"input_ids": [0]}, {"input_ids": [2]}], [{"in
 
 For a custom `Dataset(factory)`, the factory must return a fresh iterable for each pass. For indexed or column access use the [in-memory compatibility dataset](Hugging-Face-Compatibility).
 
-Uncompressed regular local text, CSV and JSON inputs also use segmented mappings. Compressed text streams through its decompressor. Use `take(n)` for an automatically closed prefix read, or call `close()` on a partially consumed cursor to release its resources promptly.
+Uncompressed regular local text, CSV and JSON inputs also use segmented mappings. Compressed text streams through its decompressor. Use `take(n)` for an automatically closed prefix read, or call `close()` on a partially consumed cursor to release its resources promptly. Closing a derived cursor also closes its upstream pass. A zero-row prefix skips opening the source.
