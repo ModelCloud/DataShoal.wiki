@@ -12,7 +12,7 @@ python -m venv .venv
 python -m pip install .
 ```
 
-LogBar is the only required Python package and has zero runtime dependencies. DataShoal requires CPython 3.11 or newer, including free-threaded builds. For native acceleration, install matching CPython development headers and put a C11 compiler on PATH. DataShoal builds and caches its accelerator on first use. Replacing the compiler at its existing path invalidates the build key. When the accelerator is unavailable, the Python implementations take over and DataShoal logs the reason once per process. Reading local JSONL works without a compiler, credentials, or a network connection.
+The runtime uses LogBar for logging and PyPcre for regular expressions. DataShoal requires CPython 3.11 or newer, including free-threaded builds. The source build rejects other interpreters. Installers may accept the prebuilt universal wheel on other interpreters because its tag describes the source artifact. The runtime checks for CPython when importing DataShoal. For native acceleration, install matching CPython development headers and put a C11 compiler on PATH. DataShoal builds and caches its accelerator on first use. Replacing the compiler at its existing path invalidates the build key. When the accelerator is unavailable, the Python implementations take over and DataShoal logs the reason once per process. Reading local JSONL works without a compiler, credentials, or a network connection.
 
 ```python
 from pathlib import Path
