@@ -72,6 +72,8 @@ Assignments inside a loop's `else` block, a filter block, or a captured `set` bl
 
 A filter after a bare test argument applies to the test result. `{{ 7 is equalto 7|int }}` renders `1`. Group an argument to apply a filter to it, as in `{{ 7 is equalto ('7'|int) }}`.
 
+Unfiltered loops can iterate ranges, strings, lists, and tuples directly. Loop metadata such as `loop.length` and `loop.nextitem` remains available on those inputs. The `sameas` test observes aliases between snapshotted input containers. A namespace created by `namespace()` has namespace fields and returns false for `is mapping`. The `trim` filter accepts an optional `chars` argument.
+
 Macros can capture extra positional arguments in `varargs` and extra keyword arguments in `kwargs` by reading those names in the body without declaring them. Otherwise, extra arguments raise `TypeError`. For example, `{% macro label() %}{{ varargs|join(',') }}{% endmacro %}{{ label('a', 'b') }}` renders `a,b`.
 
 ## Native templates
