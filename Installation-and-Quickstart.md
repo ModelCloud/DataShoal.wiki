@@ -12,7 +12,7 @@ python -m venv .venv
 python -m pip install .
 ```
 
-LogBar is the only required Python package and has zero runtime dependencies. For the best performance, install and run DataShoal with CPython, matching development headers, and a C11 compiler on PATH. DataShoal builds and caches its accelerator on first use. When the accelerator is unavailable, the Python implementations take over and DataShoal logs the reason once per process. Reading local JSONL works without a compiler, credentials, or a network connection.
+LogBar is the only required Python package and has zero runtime dependencies. DataShoal requires CPython 3.11 or newer, including free-threaded builds. For native acceleration, install matching CPython development headers and put a C11 compiler on PATH. DataShoal builds and caches its accelerator on first use. When the accelerator is unavailable, the Python implementations take over and DataShoal logs the reason once per process. Reading local JSONL works without a compiler, credentials, or a network connection.
 
 ```python
 from pathlib import Path

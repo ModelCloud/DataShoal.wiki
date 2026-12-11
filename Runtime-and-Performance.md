@@ -8,7 +8,7 @@ The universal wheel and source distribution ship Python and C sources. Installin
 
 Install a C11 compiler and development headers matching the running interpreter; on Windows use MSVC in a configured developer environment. Set `CC` to select the compiler. Set `DATASHOAL_JIT_CACHE` to choose a private cache directory. Relative compiler executable and cache paths are based on the process working directory at first use. The default is under `$XDG_CACHE_HOME/datashoal/jit` (normally `~/.cache/datashoal/jit`), or `LOCALAPPDATA` on Windows when set. The cache key includes sources, interpreter, ABI, architecture, compiler arguments and the discovered executable path. Changing which compiler `PATH` selects can trigger a rebuild. Concurrent first-use calls coordinate the build; later processes can load the completed artifact.
 
-If CPython, matching headers, or a working compiler is unavailable, DataShoal uses the slower Python implementations and logs the reason once per process. A failed extension load also uses the Python fallback. After fixing the reported issue, start a new Python process to retry.
+If matching CPython headers or a working compiler is unavailable, DataShoal uses the slower Python implementations and logs the reason once per process. A failed extension load also uses the Python fallback. After fixing the reported issue, start a new Python process to retry.
 
 ## Threads and memory
 
