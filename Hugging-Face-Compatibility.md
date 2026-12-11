@@ -29,7 +29,7 @@ assert mapped.select([1])["length"] == [4]
 
 `Dataset.from_list(rows)` and `Dataset.from_dict(columns)` own copies of their input. String indexing returns a column list, integer indexing a row dictionary, and slicing a dictionary of column lists. Read `column_names` to discover fields. `select(indices)`, `shuffle(seed=...)`, `filter(fn)` and `map(fn)` return materialized datasets.
 
-Compatibility `map` merges the callback output into the existing row. It supports `remove_columns`, `fn_kwargs`, and `batched=True` with `batch_size`. Batched callbacks receive a mapping of column lists and must yield equal-length output columns after merging. Materialized transforms run in one process and in memory. Streaming transforms are lazy. Streaming `take(n)` returns another iterable dataset; use `list(stream.take(n))` for a list.
+Compatibility `map` merges the callback output into the existing row. It supports `remove_columns`, `fn_kwargs`, and `batched=True` with `batch_size`. Batched callbacks receive a mapping of column lists and must yield equal-length output columns after merging. For a side-effect-only materialized callback, return `None` to keep the original dataset. Mapping an empty materialized dataset keeps its known columns after applying `remove_columns`. Materialized transforms run in one process and in memory. Streaming transforms are lazy. Streaming `take(n)` returns another iterable dataset; use `list(stream.take(n))` for a list.
 
 ## Hub operations and import shims
 

@@ -117,7 +117,7 @@ Materialized datasets own their rows. Integer indexing returns a row, string ind
 | `hf.Dataset.select(indices, *, keep_in_memory=True)` | `data.select([2, 0])` gathers rows in the requested order. |
 | `hf.Dataset.shuffle(seed=None)` | `data.shuffle(seed=4)` returns a reordered dataset. |
 | `hf.Dataset.filter(function)` | `data.filter(lambda r: r["x"] > 0)` returns a filtered dataset. |
-| `hf.Dataset.map(function, *, batched=False, batch_size=1000, remove_columns=None, fn_kwargs=None, keep_in_memory=True, load_from_cache_file=False, num_proc=1)` | `data.map(lambda r: {"y": r["x"] + 1})` merges output fields into each row. In batch mode callbacks consume and return column lists. Use one process and in-memory transforms. |
+| `hf.Dataset.map(function, *, batched=False, batch_size=1000, remove_columns=None, fn_kwargs=None, keep_in_memory=True, load_from_cache_file=False, num_proc=1)` | `data.map(lambda r: {"y": r["x"] + 1})` merges output fields into each row. In batch mode callbacks consume and return column lists. Return `None` for a side-effect-only callback. An empty dataset keeps its columns except those explicitly removed. Use one process and in-memory transforms. |
 | `hf.IterableDataset(rows)` | `hf.IterableDataset(lambda: iter([{"x": 1}]))` creates a repeatable stream. It inherits collect, sample and batches from ds.Dataset. |
 | `hf.IterableDataset.take(count)` | `list(stream.take(2))` reads a prefix. The take operation itself returns a lazy iterable dataset. |
 | `hf.IterableDataset.map(function, *, batched=False, batch_size=1000, remove_columns=None, fn_kwargs=None)` | `stream.map(lambda r: {"y": r["x"]})` lazily merges fields into rows. |
