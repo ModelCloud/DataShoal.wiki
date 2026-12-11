@@ -47,4 +47,4 @@ A projection reads batch metadata and the buffers for requested columns. Unselec
 
 DataShoal decodes text and binary columns with its C11 accelerator when available. The Python path reads the same column types when compilation is unavailable.
 
-`ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches, and returns the requested rows in RNG order.
+`ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches, and returns the requested rows in RNG order. A count of zero returns an empty list before opening any shards. Negative counts raise `ValueError`.
