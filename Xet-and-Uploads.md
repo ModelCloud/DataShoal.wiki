@@ -18,7 +18,7 @@ commit = upload("train.parquet", "org/calibration", type="dataset",
                 file="data/train.parquet", message="Add calibration split")
 ```
 
-For a single file, `file` selects its remote name; the local basename is the default. For a directory, `file` is an optional remote path prefix. The walker skips `.git`, `.cache`, and symlinked subdirectories. A symlink source or symlinked file entry is rejected. Supply regular files and repository-relative destination paths.
+For a single file, `file` selects its remote name; the local basename is the default. For a directory, `file` is an optional remote path prefix. The walker skips `.git`, `.cache`, and symlinked subdirectories. A symlink source or symlinked file entry is rejected. Supply regular files and repository-relative destination paths. If directory traversal fails, the upload raises the filesystem error before making any Hub requests.
 
 The Hub preupload response determines which files are ignored, stored as ordinary Git content, or sent to Xet. For Xet writes, DataShoal chunks the stream, hashes chunks, builds uncompressed xorbs, registers verification shards and submits one commit against the observed parent. Keep the returned commit ID to identify the exact uploaded revision. `HF_HUB_OFFLINE=1` blocks uploads.
 
