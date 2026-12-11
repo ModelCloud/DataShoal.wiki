@@ -41,6 +41,8 @@ The reader handles V1 and V2 pages, PLAIN and dictionary values, RLE booleans, n
 
 `ArrowIPC.load(source, *, file=None, columns=None, ...)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
 
+Projected reads and samples can skip unselected half-, single-, and double-precision floating-point columns. Request only column types supported for decoding.
+
 DataShoal decodes text and binary columns with its C11 accelerator when available. The Python path reads the same column types when compilation is unavailable.
 
 `ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches, and returns the requested rows in RNG order.
