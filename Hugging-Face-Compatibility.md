@@ -33,7 +33,7 @@ Compatibility `map` merges the callback output into the existing row. It support
 
 ## Hub operations and import shims
 
-`hf_hub_download(repo_id, filename, ...)` and `snapshot_download(repo_id, ...)` return string paths. Both accept `repo_type`, `revision`, `token` and `local_files_only=True`. `upload_file(path_or_fileobj=..., path_in_repo=..., repo_id=..., ...)` accepts a local file path and returns the commit ID.
+`hf_hub_download(repo_id, filename, ...)` and `snapshot_download(repo_id, ...)` return string paths. Both accept `repo_type`, `revision`, `token` and `local_files_only=True`. Pass `token=False` for anonymous Hub reads even when `HF_TOKEN` is set. `upload_file(path_or_fileobj=..., path_in_repo=..., repo_id=..., ...)` accepts a local file path and returns the commit ID.
 
 For an application that imports the upstream packages by name, install just the requested shims **before importing the consumer**:
 

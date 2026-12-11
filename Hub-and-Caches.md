@@ -18,7 +18,7 @@ For source split discovery, names include `train.parquet`, `train.jsonl.gz` and 
 
 Ordinary cache-first named-split loading can also use a standard Hugging Face snapshot with no DataShoal tree inventory. DataShoal looks for one conventional shard layout at the pinned commit. For a numbered layout, every advertised index must exist. When the snapshot has an inventory, DataShoal checks the shard names and sizes against it before reusing those rows.
 
-Viewer rows are fetched in pages of up to 100 on iteration. Missing later pages can therefore raise an offline error after a successful prefix. Partial responses or truncated cells raise an error. For a complete offline run, finish the intended scan online once or fetch the source shards by name. A forced named-split refresh updates its branch reference after all source shards are downloaded, or after a full Viewer iteration has validated and cached every page. A failed or partial Viewer iteration preserves the previous branch reference.
+Viewer rows are fetched in pages of up to 100 on iteration. Missing later pages can therefore raise an offline error after a successful prefix. Partial responses or truncated cells raise an error. For a complete offline run, finish the intended scan online once or fetch the source shards by name. A forced named-split refresh updates its branch reference after all source shards are downloaded, or after a full Viewer iteration has validated and cached every page. Viewer pages must agree on the split row count. Consuming the last row is sufficient to publish the ref. A failed or partial Viewer iteration preserves the previous branch reference. A refresh preserves an intervening update to the branch ref.
 
 ## Paths and credentials
 
