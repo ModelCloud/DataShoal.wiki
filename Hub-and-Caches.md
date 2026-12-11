@@ -12,7 +12,7 @@ Use `load(..., type="model")` for a snapshot path, `file=` for an individual art
 | --- | --- |
 | One file | A completed snapshot file at the resolved commit. With a tree inventory, its name and size must match. A named file can also be reused from an older cache without an inventory. |
 | Whole snapshot | A version-1 `trees/<commit>.json` file inventory and a snapshot containing every inventoried file at the recorded size. |
-| Named split | A complete, unambiguous sequence of conventionally named shards at the pinned revision, or cached Dataset Viewer pages for that config and split. |
+| Named split | A complete, unambiguous sequence of conventionally named shards at the pinned revision, or cached Dataset Viewer pages for that config and split. Arrow IPC shards such as `train.arrow` are eligible when stored without an outer gzip or Zstandard wrapper. |
 
 For source split discovery, names include `train.parquet`, `train.jsonl.gz` and `train-00000-of-00002.parquet`. DataShoal checks the config directory, its `data` directory, or `data/<config>`; for the default config it also checks the root and `data`. Explicit `file=` avoids guessing when a repository has multiple possible sources.
 
