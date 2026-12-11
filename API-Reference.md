@@ -64,6 +64,10 @@ It accepts an exact `str` with up to 1 MiB of UTF-8, 32,768 source segments, 65,
 
 The `first` and `last` filters read a single endpoint from strings, sequences, ranges, and dictionaries without building an intermediate list. For dictionaries they return the first or last key in insertion order. Empty or missing values produce an undefined result.
 
+The `attr` filter reads supported attributes and methods. It yields an
+undefined value for ordinary dictionary keys. Use `row['content']` or
+`row.content` to read a dictionary key.
+
 Macros can capture extra positional arguments in `varargs` and extra keyword arguments in `kwargs` by reading those names in the body without declaring them. Otherwise, extra arguments raise `TypeError`. For example, `{% macro label() %}{{ varargs|join(',') }}{% endmacro %}{{ label('a', 'b') }}` renders `a,b`.
 
 ## Native templates
