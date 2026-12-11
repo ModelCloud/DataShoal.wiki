@@ -13,6 +13,8 @@ Full signatures and usage: [Dataset streams](API-Reference#dataset-streams).
 | CSV | A dictionary of strings using distinct, nonempty headers. Field counts must match. Unfinished quoted headers or records raise an error with the shard path and line number. |
 | Parquet or Arrow IPC | Typed row values; see [binary formats](Parquet-and-Arrow-IPC). |
 
+On CPython, CSV fields can contain up to 16,777,216 characters. This limit belongs to the DataShoal reader, so applications can set their own limit for Python's `csv` reader independently. Other interpreters use their standard library's CSV limit.
+
 Text formats accept outer gzip compression. Outer Zstandard compression requires Python 3.14+ with `compression.zstd`. Binary shards use their internal compression. Register a custom reader per call with `hf_compat.load_dataset(..., readers={".extension": function})`; the function receives a local path and yields row dictionaries.
 
 For an object-per-line `.json` stream from a named pipe, pass the pipe path as `data_files` to `hf_compat.load_dataset("json", data_files=pipe, split="train", streaming=True)`. Start a writer for each pass.
