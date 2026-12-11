@@ -39,12 +39,12 @@ The reader handles V1 and V2 pages, PLAIN and dictionary values, RLE booleans, n
 
 ## Saved Hugging Face Arrow streams
 
-`ArrowIPC.load(source, *, file=None, columns=None, ...)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. Null binary and UTF-8 slots return `None` without interpreting the bytes in those slots. Integer buffers may retain extra backing bytes when PyArrow writes a table in smaller record batches. Only the integers declared by each batch become rows. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
+`ArrowIPC.load(source, *, file=None, columns=None, ...)` reads uncompressed Arrow IPC **streams**, including saved HF calibration shards containing text or integer lists. Supported fields include signed/unsigned integers, binary, UTF-8 and lists, including large-offset variants. Null binary and UTF-8 slots return `None` without interpreting the bytes in those slots. Integer buffers may retain extra backing bytes when PyArrow writes a table in smaller record batches. Only the integers declared by each batch become rows. Sliced variable-width buffers can likewise retain extra offsets. The reader uses the logical offset prefix. File-container IPC, compressed batches and dictionary fields are outside this reader’s supported surface.
 
-Projected reads and samples can skip unselected boolean and floating-point columns, plus structs whose nested fields use recognized layouts. Request only column types supported for decoding.
+Projected reads and samples can skip unselected boolean and floating-point columns, plus structs whose nested fields use recognized layouts. Request only column types supported for decoding. The stream must begin with a little-endian schema, and projected column names must be unambiguous.
 
 A projection reads batch metadata and the buffers for requested columns. Unselected column payloads are skipped.
 
 DataShoal decodes text and binary columns with its C11 accelerator when available. The Python path reads the same column types when compilation is unavailable.
 
-`ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches, and returns the requested rows in RNG order. A count of zero returns an empty list before opening any shards. Negative counts raise `ValueError`.
+`ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches through the final sampled row in each shard, and returns the requested rows in RNG order. A count of zero returns an empty list before opening any shards. Negative counts raise `ValueError`.
