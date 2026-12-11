@@ -43,6 +43,8 @@ The reader handles V1 and V2 pages, PLAIN and dictionary values, RLE booleans, n
 
 Projected reads and samples can skip unselected half-, single-, and double-precision floating-point columns. Request only column types supported for decoding.
 
+A projection reads batch metadata and the buffers for requested columns. Unselected column payloads are skipped.
+
 DataShoal decodes text and binary columns with its C11 accelerator when available. The Python path reads the same column types when compilation is unavailable.
 
 `ArrowIPC.sample(paths, count, *, rng, columns=None)` samples across local shards without replacement. Pass an ordered sequence of paths and a seeded `random.Random`. It reads batch metadata to count rows, decodes selected batches, and returns the requested rows in RNG order.
