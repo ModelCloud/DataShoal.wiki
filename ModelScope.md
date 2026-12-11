@@ -33,6 +33,6 @@ The cache root is chosen from `cache_dir`, `MODELSCOPE_CACHE`, `MS_CACHE_HOME`, 
 
 A successful full refresh publishes an independent directory with exactly the new inventory under `{models,datasets}/owner--repo/datashoal-snapshots/`. Offline reads keep using the previous snapshot until all downloads pass validation. Previously returned paths remain readable after a later refresh. The cache retains old generations because callers may still hold those paths.
 
-A forced refresh with `file=` updates that file's offline lookup. The existing full snapshot stays available until the next successful full refresh.
+A forced refresh with `file=` updates that file's offline lookup. If an online lookup requests a file absent from an established snapshot inventory, DataShoal caches that file separately. The existing full snapshot stays available until the next successful full refresh.
 
 [Loading reference](Loading-Reference) · [Troubleshooting](Troubleshooting)
