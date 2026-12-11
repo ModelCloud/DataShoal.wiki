@@ -54,6 +54,8 @@ assert parsed.children[0].kind == "generation"
 
 The parser recognizes the supported template expressions and blocks, including comparisons, indexing, filters, assignments, macros, and generation markers. It reports external references as syntax nodes. It never executes, renders, or reads another template. Consumers define and apply their own acceptance policy.
 
+Unary signs apply after attribute, subscript, and call expressions and before filters and tests. For example, `{{ -values[0]|string }}` converts the signed number to text. A trailing comma preserves a singleton tuple in an output tag, an assignment value, a branch condition, or a loop iterable. Parenthesized singleton assignment targets such as `(role,)` unpack exactly one value.
+
 It accepts an exact `str` with up to 1 MiB of UTF-8, 32,768 source segments, 65,536 expression tokens, and bounded bracket, expression, and block depth. Invalid or unsupported syntax raises `ValueError`. The C11 and Python scanners feed the same grammar and produce identical trees.
 
 ## Native templates
