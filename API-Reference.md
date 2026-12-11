@@ -108,7 +108,7 @@ Use projected reads to avoid decoding unused columns. Arrow IPC projections may 
 | --- | --- |
 | `ds.Parquet.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider='hf')` | `ds.Parquet.load(path, columns=["id"]).take(1)` reads projected rows as a Dataset. Like load, it accepts a local path or a repository ID with file=. |
 | `ds.Parquet.load_buffers(source, column, *, file=None, revision=None, download=False, token=None, provider='hf')` | `[v.tolist() for v in ds.Parquet.load_buffers(path, "id")]` consumes read-only typed page buffers for a supported flat numeric column without nulls. |
-| `ds.Parquet.save(path, rows, *, schema, row_group_size=1024, compression='none')` | `ds.Parquet.save(path, [{"id": 4}], schema={"id": "int32"})` writes a local shard. The guide lists supported schema forms, the physical depth limit, and encodings. |
+| `ds.Parquet.save(path, rows, *, schema, row_group_size=1024, compression='none')` | `ds.Parquet.save(path, [{"id": 4}], schema={"id": "int32"})` writes a local shard. The guide lists supported schema forms, encodings, and the writer’s schema and footer limits. |
 | `ds.ArrowIPC.load(source, *, file=None, columns=None, revision=None, download=False, token=None, provider='hf')` | `ds.ArrowIPC.load(path, columns=["input_ids"]).collect()` reads a supported Arrow IPC stream into rows, skipping unselected column payloads. |
 | `ds.ArrowIPC.sample(paths, count, *, rng, columns=None)` | `ds.ArrowIPC.sample(paths, 8, rng=random.Random(42), columns=["id"])` returns selected rows from ordered local shards in RNG order, reading the selected record batches. |
 
