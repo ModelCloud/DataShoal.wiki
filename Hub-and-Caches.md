@@ -16,6 +16,8 @@ Use `load(..., type="model")` for a snapshot path, `file=` for an individual art
 
 For source split discovery, names include `train.parquet`, `train.jsonl.gz` and `train-00000-of-00002.parquet`. DataShoal checks the config directory, its `data` directory, or `data/<config>`; for the default config it also checks the root and `data`. Explicit `file=` avoids guessing when a repository has multiple possible sources.
 
+Offline named-split loading can also use a standard Hugging Face snapshot with no DataShoal tree inventory. DataShoal looks for one conventional shard layout at the pinned commit. For a numbered layout, every advertised index must exist. When the snapshot has an inventory, DataShoal checks the shard names and sizes against it before reusing those rows.
+
 Viewer rows are fetched in pages of up to 100 on iteration. Missing later pages can therefore raise an offline error after a successful prefix. Partial responses or truncated cells raise an error. For a complete offline run, finish the intended scan online once or fetch the source shards by name.
 
 ## Paths and credentials
